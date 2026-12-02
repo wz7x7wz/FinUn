@@ -1,0 +1,1297 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="only light">
+<title>ФинУ 4.0 — Архитектура Финуниверситета 4.0</title>
+<style>
+:root {
+  color-scheme: light;
+  --canvas: #f3f5f6;
+  --paper: #fff;
+  --ink: #172d40;
+  --muted: #4b606c;
+  --edge: #d5dfe3;
+  --teal: #006969;
+  --dark: #132d46;
+  --light: #e0f0ed;
+  --warm: #fff5e3;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+  --serif: Georgia, "Times New Roman", serif;
+  --frame: min(1200px, calc(100% - 64px));
+  --header-height: 65px;
+}
+* { box-sizing: border-box; }
+html { background: var(--canvas); font-family: var(--sans); color: var(--ink); }
+body { margin: 0; font-size: 15px; line-height: 1.55; }
+button, input, select { font: inherit; }
+button { cursor: pointer; color: inherit; }
+button:disabled { cursor: default; opacity: .53; }
+button, a, input, select, summary { touch-action: manipulation; }
+a { color: var(--teal); text-underline-offset: .2em; }
+:focus-visible { outline: 3px solid #aa502e; outline-offset: 3px; }
+h1, h2, h3, p, dl, dd, figure { margin: 0; }
+h1, h2, h3 { line-height: 1.16; }
+h2 { font-size: clamp(1.25rem, 2.2vw, 1.56rem); letter-spacing: -.025em; }
+h3 { font-size: 1.01rem; }
+p + p { margin-top: .65em; }
+svg, canvas { display: block; }
+small, .small, .muted, .source-note { color: var(--muted); }
+small, .small, .source-note { font-size: .85rem; }
+.sr-only, .skip:not(:focus) {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip-path: inset(50%); white-space: nowrap;
+}
+.skip:focus { position: fixed; inset: 8px auto auto 8px; z-index: 20; padding: 8px 12px; background: #fff; }
+
+.workspace { min-height: 100vh; }
+.topbar, .rail { padding-inline: max(32px, calc((100% - 1200px) / 2)); }
+.topbar {
+  display: flex; align-items: center; gap: 12px; min-height: var(--header-height);
+  background: var(--dark); color: #fff;
+}
+.header-title { min-width: 0; margin-right: auto; line-height: 1.25; }
+.header-title strong { display: block; font-size: clamp(.98rem, 1.8vw, 1.15rem); letter-spacing: -.02em; }
+.header-meta { margin-top: 3px; font-size: .76rem; color: #c2d2df; }
+.header-meta span + span::before { content: " / "; padding-inline: 5px; }
+.header-compact, .header-title .header-compact, .menu-trigger { display: none; }
+.project-mark {
+  display: grid; place-items: center; flex: none; width: 35px; height: 35px;
+  border: 1px solid #86bfb9; font-size: .8rem; font-weight: 750; color: #c5f1e7;
+}
+.balance-button {
+  display: inline-flex; gap: 7px; align-items: center; flex: none;
+  padding: 6px 10px; min-height: 40px; border: 1px solid #7d9bac; border-radius: 4px;
+  background: transparent; color: #fff; font-size: .83rem; font-weight: 690;
+}
+.balance-button:hover { background: #25465e; }
+.coin { color: #96e5d6; font-size: 1.02rem; }
+.rail {
+  position: sticky; top: 0; z-index: 4;
+  display: flex; justify-content: space-between; gap: 16px;
+  background: var(--paper); border-bottom: 1px solid var(--edge);
+}
+#nav { display: flex; flex-wrap: wrap; gap: 2px 12px; }
+.navitem {
+  display: block; padding: 13px 6px 11px; border: 0; border-bottom: 2px solid transparent;
+  background: transparent; font-size: .87rem; font-weight: 620; white-space: nowrap;
+}
+.navitem:hover { color: var(--teal); }
+.navitem[aria-current="page"] { color: var(--teal); border-bottom-color: var(--teal); }
+.rail-end .navitem { color: var(--teal); }
+.rail-end { flex: none; }
+main { width: var(--frame); margin: 0 auto; padding: clamp(22px, 3.1vw, 40px) 0 56px; scroll-margin-top: 55px; }
+main:focus { outline: none; }
+main > * + * { margin-top: 20px; }
+main [id] { scroll-margin-top: 65px; }
+
+.head { border-bottom: 1px solid var(--edge); padding: 0 0 21px; }
+.head h1 { font: 600 clamp(2.15rem, 4vw, 3.25rem)/1.07 var(--serif); letter-spacing: -.04em; }
+.head .lead { max-width: 65ch; margin-top: 9px; }
+.head .kicker { margin-bottom: 8px; }
+.kicker, .cap { font-size: .73rem; font-weight: 770; letter-spacing: .075em; text-transform: uppercase; }
+.kicker { color: var(--teal); }
+.cap { color: var(--muted); }
+.lead, .deck { color: var(--muted); line-height: 1.5; }
+.lead { font-size: 1.02rem; }
+.card {
+  min-width: 0; background: var(--paper);
+  border: 1px solid var(--edge); border-radius: 6px; padding: clamp(16px, 2.4vw, 27px);
+}
+.card > * + * { margin-top: 12px; }
+.grid2, .asym { display: grid; gap: 16px; align-items: start; }
+.grid2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.asym { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); }
+.fill { align-items: stretch; }
+.stack { display: grid; gap: 14px; }
+.buttons, .segments { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.card .buttons { margin-top: 15px; }
+.btn, .subbtn, .linkbtn, .pill {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 42px; padding: 8px 13px; border: 1px solid transparent; border-radius: 4px;
+  font-size: .86rem; font-weight: 690; text-align: center; line-height: 1.25;
+}
+.btn { color: #fff; background: var(--teal); }
+.btn:not(:disabled):hover { background: #005453; }
+.subbtn, .pill { border-color: #afc0c8; background: #fff; }
+.subbtn:hover, .pill:hover { background: #edf5f5; }
+.linkbtn { padding-inline: 2px; color: var(--teal); background: transparent; }
+.linkbtn:hover { text-decoration: underline; }
+.pill[aria-pressed="true"] { color: #fff; border-color: var(--teal); background: var(--teal); }
+.chip { display: inline-block; padding: 4px 8px; background: var(--light); color: #1b565a; border-radius: 3px; font-size: .8rem; font-weight: 680; }
+.note, .feedback { padding: 10px 12px; background: #edf3f5; color: #294d58; border-left: 3px solid #7899a5; }
+.feedback.good { background: #e6f3ed; color: #205743; border-color: #2a7d61; }
+.feedback.warn, .change { background: var(--warm); color: #633d27; border-color: #b77546; }
+.change { padding: 9px 12px; border-left: 3px solid #b77546; }
+.notice { padding-top: 10px; border-top: 1px solid var(--edge); }
+
+.hero {
+  position: relative; isolation: isolate; overflow: hidden;
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: stretch;
+  min-width: 0; background: var(--paper); border: 1px solid var(--edge); border-radius: 8px;
+}
+.hero-text {
+  position: relative; display: flex; flex-direction: column; justify-content: center; align-items: flex-start;
+  padding: clamp(24px, 3.6vw, 48px); gap: 15px; min-width: 0;
+}
+.hero-text h1 { font: 600 clamp(2.75rem, 5vw, 4.45rem)/.99 var(--serif); letter-spacing: -.052em; max-width: 17ch; }
+.hero-text .lead { max-width: 40ch; }
+.intro-cover .hero-text { color: #fff; background: #162f47; overflow: hidden; }
+.intro-cover .hero-text > :not(.cover-atlas) { position: relative; z-index: 1; }
+.intro-cover .hero-text .lead { color: #d7e5ed; }
+.intro-cover .hero-text .kicker { color: #9edbd0; }
+.cover-atlas {
+  position: absolute; inset: 35% -2% -2% 20%; width: 82%; height: 67%; pointer-events: none;
+  opacity: .15; mask-image: radial-gradient(ellipse at 70% 90%, #000 0%, transparent 76%);
+}
+.intro-paper { min-width: 0; align-self: center; padding: clamp(20px, 3.2vw, 42px); }
+.intro-byline {
+  display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;
+  gap: 4px 10px; border-bottom: 1px solid var(--edge); padding-bottom: 10px;
+  color: var(--muted); font-size: .82rem;
+}
+.intro-paper blockquote {
+  margin: 14px 0 16px; padding: 0 0 0 13px; border-left: 2px solid #82b8ac;
+  color: var(--ink); font: 500 clamp(1.1rem, 1.9vw, 1.52rem)/1.34 var(--serif);
+}
+.intro-question h2 { font-size: 1rem; letter-spacing: 0; margin-bottom: 8px; }
+.intro-question .small { margin-top: 6px; }
+.intro-paper .buttons { margin-top: 15px; }
+.intro-task h2, .intro-task details { margin-top: 12px; }
+.intro-task p { margin-top: 8px; }
+.intro-steps {
+  display: flex; flex-wrap: wrap; gap: 5px 13px; list-style: none;
+  margin: 7px 0 0; padding: 10px 0 0; border-top: 1px solid #6f899b; color: #dce8ee;
+  font-size: .75rem; line-height: 1.35;
+}
+.intro-steps li + li::before { content: "→"; color: #afccda; margin-right: 9px; }
+.intro-steps [aria-current="step"] { color: #a9eddf; font-weight: 760; }
+.intro-map .intro-steps { color: var(--muted); border-color: var(--edge); }
+.intro-map .intro-steps [aria-current="step"] { color: var(--teal); }
+.intro-map /* Site colors follow through from the marker to its detail panel. */
+.mapbox {
+  min-width: 0; display: flex; flex-direction: column; overflow: hidden;
+  border: 1px solid #c9d5d9; border-radius: 12px; background: #fff;
+}
+.map-heading {
+  display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;
+  gap: 7px 12px; padding: 12px 14px; background: #f9fbfc; border-bottom: 1px solid #d5dfe2;
+}
+.map-heading div { display: grid; line-height: 1.24; gap: 2px; }
+.map-heading div span { color: #536873; font-size: .73rem; }
+.map-heading div strong { font-size: .98rem; letter-spacing: -.015em; }
+.map-scenario {
+  padding: 4px 8px; border: 1px solid #c8dedb; border-radius: 5px;
+  color: #285856; background: #eaf3f0; font-weight: 690; font-size: .74rem;
+}
+.map-surface {
+  position: relative; flex: 1; min-height: 290px; isolation: isolate;
+  container-type: inline-size; background: #f1eee5;
+}
+.hero .map-surface { min-height: 312px; }
+.mapcanvas:not(.cover-atlas) {
+  position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none;
+}
+.map-north {
+  position: absolute; top: 10px; right: 12px; min-width: 28px;
+  display: grid; place-items: center; gap: 2px; line-height: 1;
+  padding: 5px 5px 6px; background: #fbf9f1; color: #20394c;
+  border: 1px solid #bcbfb4; border-radius: 14px; font-size: .66rem; font-weight: 800;
+}
+.map-north i {
+  display: block; width: 1px; height: 12px; background: currentColor; position: relative;
+}
+.map-north i::before {
+  content: ""; position: absolute; top: 0; left: -3px;
+  border-inline: 3.5px solid transparent; border-bottom: 5px solid currentColor;
+}
+[data-map-site="0"] { --site: #514773; --site-tint: #f0edf5; }
+[data-map-site="1"] { --site: #08676a; --site-tint: #e5f3ed; }
+[data-map-site="2"] { --site: #875337; --site-tint: #f7eee7; }
+.pin {
+  position: absolute; left: var(--pin-x); top: var(--pin-y); z-index: 1;
+  width: 46px; height: 46px; padding: 0; display: grid; place-items: center; border: 0;
+  background: transparent; transform: translate(-50%, -50%);
+}
+.pin b {
+  display: grid; place-items: center; width: 31px; height: 31px;
+  border: 2px solid #fff; border-radius: 50%; background: var(--site); color: #fff;
+  box-shadow: 0 2px 6px #18314055; font-size: .83rem;
+}
+.pin span {
+  position: absolute; left: 50%; top: calc(100% - 1px); transform: translateX(-50%);
+  display: grid; place-items: center; min-height: 25px; padding: 3px 7px;
+  white-space: nowrap; border: 1px solid #c6c7bc; border-radius: 5px;
+  background: #fffdf6; color: #263a48; box-shadow: 0 2px 4px #17243818;
+  font-size: .76rem; font-weight: 740;
+}
+.pin[data-map-site="1"] span {
+  left: auto; right: calc(100% - 1px); top: 50%; transform: translateY(-50%);
+}
+.pin[aria-pressed="true"], .pin:focus-visible { z-index: 3; }
+.pin[aria-pressed="true"]::before {
+  content: ""; position: absolute; inset: 1px; z-index: -1;
+  border: 1px solid var(--site); border-radius: 50%; background: var(--site-tint);
+}
+.pin[aria-pressed="true"] span, .pin:hover span {
+  color: #fff; background: var(--site); border-color: var(--site);
+}
+@container (max-width: 380px) {
+  .pin[data-map-site="1"] span { right: auto; left: 50%; top: 100%; transform: translateX(-50%); }
+  .pin[data-map-site="2"] span { left: 92%; top: 50%; transform: translateY(-50%); }
+  .pin span { padding-inline: 4px; font-size: .71rem; }
+}
+@container (max-width: 268px) {
+  .pin[data-map-site="2"] span { left: 81%; }
+  .pin span { font-size: .66rem; }
+}
+.mapfoot {
+  display: grid; grid-template-columns: minmax(0,1.35fr) minmax(0,1fr);
+  align-items: center; gap: 8px 12px; padding: 11px 13px;
+  border-top: 1px solid #d4dcd8; font-size: .84rem;
+}
+.mapfoot[data-map-site] { background: var(--site-tint); }
+.map-place, .map-empty { display: grid; gap: 2px; min-width: 0; }
+.map-place strong, .map-empty strong { font-size: .94rem; line-height: 1.24; }
+.map-place span, .map-empty span, .map-values dt { color: #475b66; line-height: 1.32; }
+.map-values {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding-left: 11px;
+  border-left: 1px solid #aebbbd;
+}
+.map-values dt { font-size: .72rem; }
+.map-values dd { color: var(--site); font-weight: 780; font-size: 1.2rem; font-variant-numeric: tabular-nums; }
+.map-link { justify-self: end; padding-block: 4px; font-weight: 700; }
+.mapfoot[data-map-site] .map-link { grid-column: 1 / -1; justify-self: start; }
+
+.filters { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 9px; }
+.filters label, .zone-inputs legend, legend { font-weight: 700; font-size: .88rem; }
+.selectbox { max-width: 100%; display: inline-flex; }
+select, input[type="number"] {
+  min-width: 0; max-width: 100%; min-height: 40px; padding: 5px 8px;
+  border: 1px solid #aebfc8; border-radius: 4px; background: #fff; color: var(--ink);
+}
+fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.zone-inputs { display: grid; grid-template-columns: 1.15fr 1fr; gap: 8px; margin-top: 8px; padding-bottom: 7px; border-bottom: 1px solid var(--edge); }
+.zone-inputs label { display: grid; gap: 3px; color: var(--muted); font-size: .83rem; }
+.pick { display: flex; gap: 9px; align-items: start; padding: 7px 0; }
+.pick input { accent-color: var(--teal); margin: 4px 0 0; flex: none; }
+.pick small { display: block; }
+
+table { width: 100%; border-collapse: collapse; text-align: left; font-size: .88rem; }
+th, td { padding: 8px 7px; border-bottom: 1px solid var(--edge); }
+thead th { color: var(--muted); font-size: .78rem; }
+tbody th { font-weight: 690; }
+tbody th small { display: block; }
+.best-zone { background: #e9f3ee; }
+.tablewrap, .diagramwrap { overflow: auto; }
+.datadiagram { min-width: 570px; width: 100%; height: auto; }
+.flow { min-width: 520px; }
+.heat { table-layout: fixed; text-align: center; }
+.heat th { overflow-wrap: anywhere; }
+.heat th, .heat td { padding: 5px 3px; }
+.heat tbody th { text-align: left; }
+.cell { width: 100%; min-height: 36px; border: 1px solid transparent; border-radius: 3px; font-weight: 750; }
+.cell.l1 { background: #eaf1ed; }.cell.l2 { background: #c4e2d5; }.cell.l3 { background: #f5dca4; }
+.cell.l4 { background: #edbb8e; }.cell.l5 { background: #984a36; color: #fff; }
+.cell[aria-pressed="true"] { outline: 2px solid #173849; }
+.legend, .chartlegend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; color: var(--muted); font-size: .79rem; }
+.legend i { display: block; width: 12px; height: 12px; border: 1px solid #172d4033; }
+.chartlegend { gap: 11px; }
+.chartlegend span::before { content: ""; display: inline-block; width: 20px; margin-right: 6px; border-top: 3px solid #087f82; vertical-align: middle; }
+.chartlegend span:last-child::before { border-top: 3px dashed #2f648b; }
+.chartbox { height: 210px; }
+.chartbox canvas { width: 100%; height: 100%; }
+.barline { display: grid; grid-template-columns: 105px 1fr 52px; align-items: center; gap: 7px; margin: 7px 0; }
+.barline strong { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.barbg, .rankbar, .result-track { overflow: hidden; height: 8px; background: #e0e9ed; border-radius: 2px; }
+.barbg i, .rankbar i, .result-track i { display: block; height: 100%; background: #087c79; }
+.barline.other .barbg i { background: #658ea1; }
+.result-chart { display: grid; gap: 8px; }
+.result-line { display: grid; align-items: center; grid-template-columns: minmax(90px, 1fr) minmax(60px, 2fr) minmax(32px, auto); gap: 8px; }
+.result-line span { font-size: .83rem; }
+.result-line b { text-align: right; font-size: .84rem; font-variant-numeric: tabular-nums; }
+.result-track i { background: #7799a7; }
+.result-line.is-leader .result-track i { background: var(--teal); }
+.metric { font-size: clamp(1.7rem, 3.5vw, 2.7rem); font-weight: 760; line-height: 1.1; letter-spacing: -.04em; }
+.bigbal { color: #fff; background: var(--dark); border-color: var(--dark); }
+.bigbal .metric { color: #b7ecdf; font-size: clamp(2.3rem, 5vw, 3.5rem); }
+.bigbal .kicker, .bigbal .muted, .bigbal .unit { color: #d9e7ee; }
+.bigbal .unit { font-size: 1.1rem; letter-spacing: 0; }
+
+.data-pair, .breakdown { display: grid; gap: 4px; }
+.data-pair dt, .breakdown dt { color: var(--muted); font-size: .82rem; font-weight: 700; }
+.data-pair dd + dt { margin-top: 5px; }
+.breakdown div, .ledger li { display: flex; justify-content: space-between; gap: 10px; }
+.project { border-top: 1px solid var(--edge); padding-block: 12px; }
+.project .score { color: var(--teal); font-weight: 770; font-size: 1.3rem; white-space: nowrap; }
+.project .rankbar { margin: 6px 0; }
+.project .fold, .project .buttons { margin-top: 7px; }
+.topline { display: flex; justify-content: space-between; align-items: start; gap: 9px; }
+.ledger, .steps, .timing { margin: 0; list-style: none; padding: 0; }
+.ledger li, .steps li, .timing li { padding: 8px 0; border-bottom: 1px solid var(--edge); }
+.ledger li small, .steps em { display: block; }
+.steps li, .timing li { display: grid; grid-template-columns: 72px 1fr; gap: 10px; }
+.steps b, .timing time, .plus { color: var(--teal); font-weight: 730; }
+.steps em { color: var(--muted); font-size: .83rem; font-style: normal; margin-top: 3px; }
+.timing li { grid-template-columns: 93px 1fr; }
+.plainlist { padding-left: 20px; }
+.eth-menu { display: grid; gap: 5px; }
+.eth-menu button {
+  text-align: left; border: 1px solid var(--edge); border-radius: 3px; padding: 8px 10px;
+  background: #fff; font-weight: 630;
+}
+.eth-menu button[aria-pressed="true"] { background: #e1efed; border-color: #6a9c97; color: #1e5b61; }
+details > summary { cursor: pointer; color: var(--teal); font-weight: 670; }
+details[open] > summary { margin-bottom: 9px; }
+.fieldwork, .progress-record { border-top: 3px solid #298271; }
+.tour {
+  position: relative; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;
+  gap: 7px 14px; padding: 8px 12px 12px; background: #e8f0f3;
+  border: 1px solid #bed0da; border-radius: 5px;
+}
+.tour-main { flex: 1 1 450px; min-width: 0; }
+.tour-read, .tour-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; }
+.tour-read p, .tour-main p, .paused p { color: #405d6a; font-size: .85rem; }
+.tour-count { color: var(--teal); font-weight: 740; font-size: .79rem; }
+.tour progress {
+  position: absolute; bottom: 0; left: 0; width: 100%; height: 3px;
+  border: 0; background: #cbdde1; color: var(--teal); accent-color: var(--teal);
+}
+.tour progress::-webkit-progress-bar { background: #cbdde1; }
+.tour progress::-webkit-progress-value { background: var(--teal); }
+
+@media (max-width: 930px) {
+  :root { --frame: calc(100% - 40px); }
+  .topbar, .rail { padding-inline: 20px; }
+  #nav { gap: 2px 7px; }
+  .navitem { font-size: .8rem; }
+}
+@media (max-width: 800px) {
+  .topbar { position: sticky; top: 0; z-index: 5; min-height: var(--header-height); }
+  .menu-trigger {
+    display: grid; place-items: center; flex: none; width: 40px; height: 40px; padding: 0;
+    border: 1px solid #718c9e; border-radius: 4px; background: transparent; color: #fff;
+  }
+  .menu-trigger::before {
+    content: ""; width: 16px; height: 12px; border-block: 2px solid currentColor;
+    background: linear-gradient(currentColor,currentColor) center / 100% 2px no-repeat;
+  }
+  .rail { display: none; position: fixed; top: var(--header-height); inset-inline: 0; max-height: 70vh; overflow: auto; padding-block: 7px; }
+  .rail.menu-open, #nav { display: block; }
+  .navitem { width: 100%; min-height: 42px; text-align: left; border-bottom: 1px solid var(--edge); font-size: .87rem; }
+  .navitem[aria-current="page"] { background: #ebf4f3; }
+  main, main [id] { scroll-margin-top: calc(var(--header-height) + 10px); }
+}
+@media (max-width: 660px) {
+  :root { --frame: calc(100% - 28px); }
+  .topbar, .rail { padding-inline: 14px; }
+  .project-mark, .header-title .header-full, .header-meta span:first-child { display: none; }
+  .header-title .header-compact { display: block; }
+  .header-meta span + span::before { content: none; }
+  .header-meta span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+  .topbar { gap: 9px; }
+  .hero, .grid2, .asym { grid-template-columns: minmax(0,1fr); }
+  .hero-text { padding: 23px 19px; gap: 11px; }
+  .hero-text h1 { font-size: clamp(2.25rem, 8.3vw, 3.3rem); }
+  .intro-paper { padding: 16px; }
+  .intro-map .mapbox { margin: 0 10px 10px; }
+  .hero .map-surface, .map-surface { min-height: 224px; }
+  .result-line { grid-template-columns: minmax(90px, 1fr) minmax(42px, 1fr) auto; gap: 6px; }
+}
+
+@media (max-width: 800px) {
+  .topbar { padding-top: env(safe-area-inset-top, 0px); }
+  .rail { top: calc(var(--header-height) + env(safe-area-inset-top, 0px)); overscroll-behavior: contain; }
+  .menu-trigger, .balance-button { min-height: 44px; }
+  .menu-trigger { min-width: 44px; }
+  .navitem { min-height: 46px; }
+  main, main [id] { scroll-margin-top: calc(var(--header-height) + env(safe-area-inset-top, 0px) + 10px); }
+}
+@media (max-width: 660px) {
+  :root { --frame: calc(100% - 24px); --header-height: 60px; }
+  .topbar, .rail {
+    padding-left: max(12px, env(safe-area-inset-left, 0px));
+    padding-right: max(12px, env(safe-area-inset-right, 0px));
+  }
+  main { padding-top: 14px; padding-bottom: max(40px, env(safe-area-inset-bottom, 0px)); }
+  main > * + * { margin-top: 14px; }
+  .head { padding-bottom: 14px; }
+  .head h1 { font-size: clamp(1.95rem, 8.6vw, 2.8rem); }
+  .hero-text, .intro-paper { padding: 21px 16px; }
+  .intro-paper blockquote { margin-top: 11px; }
+  .card { padding: 14px; }
+  .grid2, .asym, .stack { gap: 12px; }
+  .btn, .subbtn, .linkbtn, .pill, .opening-option, .eth-menu button, .cell {
+    min-height: 44px;
+  }
+  select, input[type="number"] { font-size: 16px; min-height: 44px; }
+  .intro-paper .buttons > button, .intro-map .hero-text .buttons > button { flex: 1 1 140px; }
+  .tour-actions { align-items: stretch; }
+  .timing li { grid-template-columns: 75px minmax(0, 1fr); gap: 7px; }
+  .tablewrap, .diagramwrap { max-width: 100%; }
+  .map-surface, .hero .map-surface { min-height: 263px; }
+  .map-heading, .mapfoot { padding: 9px 10px; }
+  .map-heading { gap: 6px 9px; }
+  .map-link { min-height: 44px; display: inline-flex; align-items: center; }
+}
+@media (max-width: 375px) {
+  .mapfoot { grid-template-columns: minmax(0,1fr); gap: 7px; }
+  .map-link { justify-self: start; }
+  .map-values { padding-left: 0; border-left: 0; }
+  .map-values div { padding-top: 5px; border-top: 1px solid #aebbbd; }
+  .map-surface, .hero .map-surface { min-height: 244px; }
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#content">Перейти к содержанию</a>
+<div class="workspace">
+  <header class="topbar">
+    <button type="button" class="menu-trigger" id="menu-trigger" aria-label="Разделы" aria-controls="section-nav" aria-expanded="false"></button>
+    <span class="project-mark" aria-hidden="true">ФУ</span>
+    <div class="header-title">
+      <strong class="header-full">Архитектура Финуниверситета 4.0</strong>
+      <strong class="header-compact">ФинУ 4.0</strong>
+      <div class="header-meta"><span>Учебный проект ИТиАБД</span><span id="mobile-location">Обзор</span></div>
+    </div>
+    <button class="balance-button" id="top-wallet" data-route="wallet"><span class="coin" aria-hidden="true">₣</span><span id="top-balance">0 FinCoin</span></button>
+  </header>
+<aside class="rail" id="section-nav" aria-label="Разделы мастерской">
+  <nav id="nav" aria-label="Навигация"></nav>
+  <div class="rail-end"><button class="navitem" id="guide-button" data-route="guide">Защита и источники</button></div>
+</aside>
+  <main id="content" tabindex="-1"></main>
+</div>
+<div id="live" class="sr-only" role="status" aria-live="polite"></div>
+<noscript>Для работы кнопок и расчётов откройте файл в браузере с включённым JavaScript.</noscript>
+<script>(function(){
+"use strict";
+const SOURCES = {
+  coop: ["Статья Финуниверситета об Университете 4.0, 13.02.2026", "https://www.fa.ru/university/structure/university/uso/press-service/press-releases/universitet-4-0-evolyutsiya-ot-khranitelya-znaniy-k-drayveru-innovatsiy"],
+  ethics: ["Кодекс этики Финуниверситета, приказ № 0879/о от 31.03.2025, п. 3.2", "https://www.fa.ru/upload/iblock/d37/4q0liwt6w250dou6oqsd3um6ap7c89le/Prikaz-po-osnovnoy-deyatelnosti-_-0879_o-ot-31.03.2025-Ob-utverzhdenii-Kodeksa-etiki-Finansovogo-universiteta.pdf"],
+  case: ["Конкурс «Бизнес-прорыв» при поддержке ВТБ", "https://www.fa.ru/university/press-center/biznes-inkubator-finansovogo-universiteta-podvel-itogi-konkursa-biznes-proryv"],
+  real: ["Отчёт о самообследовании Финуниверситета за 2025 год, раздел 2.6, с. 50", "https://www.fa.ru/upload/constructor/ab4/woitwn7sfjxixbqzynivlvmva859rxjr/Otchet-o-samoobsledovanii-Finuniversiteta-za-2025-utverzhdennyy.pdf"],
+  history: ["История Финансового университета", "https://www.fa.ru/university/history/"]
+};
+const NAV = [
+  ["home","Обзор"],["diag","Барьеры и данные"],["match","Подбор проекта"],
+  ["lab","Практикум"],["forecast","Прогноз спроса"],["wallet","Кошелёк FinCoin"],["ethics","Этика ИИ"]
+];
+const SKILLS = {
+  tables:["Таблицы","Свести наблюдения по площадкам"],
+  geo:["Геоаналитика","Сопоставить спрос с доступностью"],
+  text:["Редактура","Составить короткую музейную карточку"],
+  sources:["Работа с источниками","Различить дату создания и дату открытия"]
+};
+const PROJECTS = {
+  geo:{title:"Где нужен новый банкомат?",short:"Банкоматы",interest:"data",role:"Младший аналитик",required:["tables","geo"],brief:"Выбрать городскую зону для выездного обследования.",levels:[
+    ["1 курс","Сопоставить поток людей и число банкоматов.","Проверяемый расчёт для трёх зон."],
+    ["2 курс","Собрать несколько недель наблюдений и сверить пропуски.","Воспроизводимая таблица по дням и зонам."],
+    ["3 курс","Сравнить прогноз с базовой моделью на отложенных неделях.","Отчёт об ошибках на одной и той же контрольной выборке."],
+    ["4 курс","Провести пилот и защитить результат как продукт.","Письменное решение заказчика по пилоту и план развития."]]},
+  archive:{title:"Открытый музей финансов",short:"Музей",interest:"culture",role:"Редактор данных",required:["text","sources"],brief:"Подготовить проверяемую карточку для школьного цифрового музея.",levels:[
+    ["1 курс","Отличить дату учреждения института от начала занятий.","Карточка события со ссылкой на источник."],
+    ["2 курс","Свести карточки и варианты названий в каталог.","Таблица с датами, авторами и ссылками."],
+    ["3 курс","Собрать поисковый интерфейс и проверить понятность на пользователях.","Протокол проверки и список исправлений."],
+    ["4 курс","Опубликовать открытый модуль и проверить применение на уроке.","Открытый модуль и отзыв площадки, которая его использовала."]]}
+};
+const BRIEFS = {
+  geo: {data:"Суточные агрегаты счётчиков проходов и количество действующих банкоматов.", review:"Банковский наставник подтверждает критерий обследования."},
+  archive: {data:"Хронология вуза, карточки событий и ссылки на источники.", review:"Редактор и учитель согласуют требования к публикации."}
+};
+const MODULES = {
+  tables:{name:"Сводная таблица",q:"Поток у кампуса считали семь дней. Что сравнивать со среднесуточным потоком у станции Вешняки?",a:["Сумму за семь дней","Средний поток за один день","Самое большое значение"],ok:1,why:"Обе площадки нужно привести к одной единице времени."},
+  geo:{name:"Спрос и покрытие",q:"Две зоны дают одинаковый поток. Какую обследовать первой, если цель — улучшить доступность?",a:["Зону с большим числом банкоматов","Любую, поток одинаков","Зону с меньшим числом банкоматов"],ok:2,why:"При равном потоке дефицит действующих точек повышает приоритет зоны."},
+  text:{name:"Точная подпись",q:"Какой заголовок ясно говорит читателю, что он узнает?",a:["Когда открылся финансовый институт","Уникальное событие эпохи","Немного истории"],ok:0,why:"Первый заголовок обозначает конкретное событие, которое можно проверить."},
+  sources:{name:"Проверка дат",q:"В источнике отдельно указаны учреждение и открытие института. Как оформить карточку?",a:["Оставить только более ранний год","Привязать каждую дату к её событию","Усреднить даты"],ok:1,why:"Одна организация может быть учреждена и начать работу в разные годы."}
+};
+const MAP_BOUNDS={west:37.7893,east:37.8038,south:55.71545,north:55.72425};
+const ZONES=[
+  {letter:"А",name:"МЦД Вешняки",address:"Станция «Вешняки», МЦД-3",lat:55.721944,lon:37.798889,flow:900,atms:5,url:"https://mosmetro.ru/passengers/information/stations/522"},
+  {letter:"Б",name:"Корпус ИТиАБД",address:"4-й Вешняковский проезд, 4, корп. 1",lat:55.718207,lon:37.795079,flow:720,atms:2,url:"https://yandex.com/maps/213/moscow/house/4_y_veshnyakovskiy_proyezd_4k1/Z04YcQ5lSUIOQFtvfXtweX5jYw%3D%3D/"},
+  {letter:"В",name:"Поликлиника",address:"Филиал № 3 ДЦ № 3 · ул. Вострухина, 5",lat:55.719653,lon:37.797397,flow:480,atms:0,url:"https://yandex.com/maps/213/moscow/house/ulitsa_vostrukhina_5/Z04YcQ5nSkwAQFtvfXtweHpmZg%3D%3D/"}
+];
+const areaPosition=(lat,lon)=>[
+  (lon-MAP_BOUNDS.west)/(MAP_BOUNDS.east-MAP_BOUNDS.west),
+  (MAP_BOUNDS.north-lat)/(MAP_BOUNDS.north-MAP_BOUNDS.south)
+];
+const SCENARIOS=["Обычный день","День открытых дверей","Свои данные"];
+const CUSTOM_SCENARIO=2;
+const indexFormat=new Intl.NumberFormat("ru-RU",{maximumFractionDigits:2});
+const indexLabel=z=>indexFormat.format(z.score);
+const BARRIERS=["Административные","Информационные","Культурные"];
+const PHASES=["Поиск задачи","Доступ к данным","Приёмка пилота"];
+const HEAT=[
+  [3,"Непонятно, кто принимает запрос","Компания пишет на несколько кафедр и долго ждёт первого содержательного ответа.","Один координатор назначает владельца запроса и срок ответа.","Взять обращения за семестр и посчитать медиану дней от письма до назначения наставника."],
+  [5,"Согласование доступа затягивается","Юристы, кафедра и заказчик последовательно согласуют даже компактную учебную выборку.","Куратор предлагает типовой договор и вариант с агрегированными данными.","Сравнить по журналу заявок медиану дней от запроса до доступа для двух типов наборов."],
+  [4,"У пилота нет ответственного","К концу семестра команда готова показать результат, но его некому принять.","Зафиксировать эксперта и критерий приёмки ещё в карточке проекта.","Посчитать долю пилотов без назначенного эксперта и долю работ, принятых вовремя."],
+  [5,"Задачи трудно найти","Описание задачи лежит в письме наставника. Первокурсник не видит, какую часть может взять.","Публиковать краткий бриф с навыками, наставником и первой задачей на неделю.","Попросить студентов найти подходящий кейс и измерить время и долю успешных попыток."],
+  [4,"Команда по-разному читает данные","Слово «поток» может означать проходы за час или уникальных посетителей за день.","Приложить словарь полей, единицы измерения и пример корректной строки.","Проверить частоту вопросов о полях и число повторных выгрузок до и после введения словаря."],
+  [3,"Нет общей метрики результата","Команда оптимизирует точность, а партнёру важнее доступность услуги.","Записать бизнес-цель, базовую модель и измеримый критерий до начала пилота.","Проверить, в скольких брифах метрика была согласована до первой сдачи."],
+  [4,"Первокурсник боится откликнуться","Описание рассчитано на опытного аналитика, поэтому новичок пропускает посильную часть.","Показать конкретную роль первого курса и предложить старшего наставника.","Сопоставить отклики и интервью новичков по брифам с описанием роли и без него."],
+  [2,"Есть сомнения в обращении с данными","Сотрудникам партнёра непонятно, что именно увидит студент.","Показать безопасный учебный пример и согласовать с владельцем границы доступа.","Опросить партнёров о причинах отказа и сверить ответы с журналом согласований."],
+  [4,"У вуза и компании разные сроки","Студент ориентируется на зачёт, а партнёру нужен результат к конкретному решению.","Назначить короткую промежуточную демонстрацию и согласовать дату обратной связи.","Сравнить долю пилотов с отзывом партнёра до конца семестра в двух группах."]
+];
+const SIGNALS={
+  spatial:{name:"Геоаналитика",topic:"Пространственная статистика при редких наблюдениях",vac:[80,88,98,112,132],brief:[10,11,13,15,18],pat:[20,22,25,29,35],module:"Геоданные и оценка доступности",test:"Попросить партнёра сравнить две модели выбора зоны на отложенном районе."},
+  voice:{name:"Голосовые интерфейсы",topic:"Распознавание неоднозначных запросов",vac:[100,106,104,102,100],brief:[12,13,13,12,11],pat:[25,26,29,31,34],module:"Оценка качества диалогов",test:"Уточнить у потенциальных заказчиков, в какой задаче они готовы испытывать метод."}
+};
+const PATENT_SAMPLE = [
+  {office:"WO", family:"F-01", abstract:"Spatial demand mapping with sparse observations"},
+  {office:"EP", family:"F-01", abstract:"Spatial estimation for service coverage"},
+  {office:"US", family:"F-02", abstract:"Geospatial model for selecting a service location"},
+  {office:"CN", family:"F-03", abstract:"Voice intent recognition for ambiguous speech"},
+  {office:"WO", family:"F-03", abstract:"Inference of user intent from a voice request"},
+  {office:"EP", family:"F-04", abstract:"Speech recognition with ambiguous requests"}
+];
+const PATENT_TERMS = {spatial:/spatial|geospatial/i,voice:/voice|speech/i};
+
+const VALUES=[
+  ["Преемственность традиций","Первокурсник готовит карточку для музея. Кто помогает проверить её перед публикацией?","Наставник назначен","Наставника пока нет","Карточка готова к наставнической проверке, в журнале виден её рецензент.","Куратор предлагает рецензента. Черновик остаётся доступным студенту."],
+  ["Порядочность","В проекте используется чужая историческая справка. Есть ли сведения об авторстве?","Автор и источник указаны","Авторство не указано","Система разрешает публикацию с указанием автора и ссылки.","Публикация приостановлена. Добавьте автора и ссылку на исходный материал."],
+  ["Патриотизм","Открытый модуль об истории российского финансового образования готов. Что подтверждено?","Школьная площадка использовала модуль","Есть только черновик","Вклад в распространение знаний подтверждён. В практикуме такой результат даёт 70 FinCoin.","Черновик можно доработать. Баллы за использование появятся после подтверждения площадки."],
+  ["Приоритет духовного над материальным","Как определить порядок проектов в подборе?","По интересу и подтверждённым навыкам","По количеству FinCoin","Проекты упорядочены по учебной пользе. Размер вознаграждения не участвует в формуле.","Запрошенная сортировка по вознаграждению отклонена. Студент видит соответствие своим навыкам."],
+  ["Профессионализм","Кандидат на банковский пилот сдал расчёт. Можно принять его автоматически?","Расчёт прошёл тест","Тест выявил ошибку","Валидатор принимает расчёт. Куратор проверяет, применим ли результат к площадке.","Работа возвращается с объяснением ошибки. Баланс сохраняется."],
+  ["Процесс созидания","Команда хочет зарегистрировать студенческий стартап. Какой результат появился?","Проверяемый прототип прошёл пилот","Есть только презентация идеи","Прототип допускается к проверке клиентского подтверждения.","Идея остаётся в работе. Наставник предлагает собрать минимальный продукт."],
+  ["Партнерство","Можно ли передать карточку студента куратору партнёра?","Студент согласовал передачу","Согласие отсутствует","Можно подготовить учебную заявку. Куратор и студент видят одну версию брифа.","Карточка остаётся в мастерской. Подбор и локальная практика по-прежнему доступны."],
+  ["Проактивность","Студент заметил пропуск в данных до сдачи. Как отреагирует платформа?","Указаны строка и воспроизводимый пример","Есть только общее замечание","Куратор получает задачу с примером и может исправить набор для всей группы.","Интерфейс просит приложить строку и ожидаемое значение. Наблюдение остаётся в черновиках."],
+  ["Постоянное развитие","В профиле обнаружен пробел. Когда считать навык освоенным?","Ответ в микромодуле проверен","Открыта только страница модуля","Навык добавляется в профиль и меняет балл подходящего проекта.","Тьютор сохраняет учебную подсказку и предлагает короткое задание для проверки."],
+  ["Первенство","Студент освоил базовый расчёт. Какой следующий эксперимент предложить?","Сравнить метод с базовым на новых данных","Повторить принятую работу ради баллов","Команда получает усложнённый сценарий и критерий сравнения с базовой моделью.","Повтор доступен для тренировки. Одна и та же работа получает вознаграждение один раз."]
+];
+const DOSSIERS={
+  pitch:{name:"Только питч",mvp:false,accel:false,client:false,paid:0},
+  test:{name:"Прототип в акселераторе",mvp:true,accel:true,client:false,paid:0},
+  pilot:{name:"Оплаченный пилот",mvp:true,accel:true,client:true,paid:0},
+  funded:{name:"Пилот и инвестиции",mvp:true,accel:true,client:true,paid:120000}
+};
+const DEFENSE=[
+  ["0:00–0:50","Передайте запрос банка первокурснику","За первые 15 секунд назовите идею проекта и прочитайте запрос банка. Попросите аудиторию выбрать площадку по интуиции. На 30-й секунде нажмите «Получить мою задачу». К 50-й секунде откройте карту и переходите к барьерам. Расчёт разберёте в практикуме."],
+  ["0:50–1:40","Объясните проблему","Откройте «Барьеры и данные». Сравните кооперацию и нажмите на ячейку о долгом согласовании. Предложите проверить гипотезу по срокам выдачи данных."],
+  ["1:40–2:35","Покажите решение для первокурсника","В подборе смените интерес с анализа данных на историю и обратно. Объясните, какой недостающий навык студент может получить за первую неделю."],
+  ["2:35–4:05","Передайте управление преподавателю","Сравните площадки и проверьте выбор. Сверьте расчёт с первой догадкой аудитории. Обсудите, куда поедет команда банка, какой навык подтвердил студент и что предстоит проверить на месте. По просьбе комиссии поменяйте поток в режиме «Свои данные»."],
+  ["4:05–4:55","Откройте кошелёк","Покажите действие и основание начисления. Вернитесь в практикум и повторите успешную проверку. Сумма за тот же кейс сохранится."],
+  ["4:55–5:55","Разведите два горизонта","Сравните геоаналитику и голосовые интерфейсы. Объясните, почему рост патентов при падении числа брифов ведёт к проверке спроса."],
+  ["5:55–6:55","Дайте комиссии проверить ценность","В «Этике ИИ» выберите «Порядочность» и попробуйте опубликовать материал без автора. Покажите, какое исправление предлагает система."],
+  ["6:55–8:00","Вернитесь к траектории А","В кошельке сравните досье «Только питч» и «Оплаченный пилот». Назовите две метрики — запуски и инвестиции. Первый платящий клиент подтверждает спрос, инвестиции учитываются отдельно."]
+];
+
+const STORE="finu4.workshop.v2";
+const money=n=>new Intl.NumberFormat("ru-RU").format(n);
+const qty=(n,a,b,c)=>n%10===1&&n%100!==11?a:n%10>=2&&n%10<=4&&(n%100<12||n%100>14)?b:c;
+const fresh=()=>({version:1, introStage:"request", openingVote:null, interest:"data", base:["tables","text"], learned:[], consent:false, requests:[], project:"geo", requestProject:"geo", brief:"geo", briefReady:false, patentScan:false, scenario:0, customZones:null, zone:null, showStep:null, geoResult:null, geoProgress:null, fieldworkAnswer:null, date:null, author:false, receipt:false, archiveResult:null, ledger:[], investment:0, dossier:"pitch", pilotResult:null, module:null, moduleAnswer:null, barrier:1, supplier:"brief", subject:"spatial", years:3, value:1, verdict:null});
+function restore(){
+  try{const x=JSON.parse(sessionStorage.getItem(STORE));if(x&&x.version===1&&Array.isArray(x.ledger)){
+    const restored=Object.assign(fresh(),x);
+    if(!["request","assignment","map"].includes(restored.introStage))restored.introStage="request";
+    if(!Number.isInteger(restored.openingVote)||!ZONES[restored.openingVote])restored.openingVote=null;
+    if(!Number.isInteger(restored.showStep)||restored.showStep<0||restored.showStep>=DEFENSE.length)restored.showStep=null;
+    return restored;
+  }}catch{}
+  return fresh();
+}
+let s=restore();
+let route="home";
+const dests=new Set([...NAV.map(n=>n[0]),"guide"]);
+const content=document.getElementById("content");
+const nav=document.getElementById("nav");
+const live=document.getElementById("live");
+function storeState(){try{sessionStorage.setItem(STORE,JSON.stringify(s));}catch{}}
+function tell(msg){live.textContent=msg;}
+function earned(id){return s.ledger.some(t=>t.id===id);}
+function balance(){return s.ledger.reduce((sum,t)=>sum+t.points,0);}
+function award(id,points,title,evidence){
+  if(earned(id))return false;
+  const now=new Date();
+  s.ledger.push({id,points,title,evidence,time:now.toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"})});
+  return true;
+}
+const source=(key,label)=>'<a href="'+SOURCES[key][1]+'" target="_blank" rel="noopener noreferrer">'+(label||SOURCES[key][0])+'</a>';
+const jump=(id,label,klass="subbtn")=>'<button type="button" class="'+klass+'" data-route="'+id+'">'+label+'</button>';
+const action=(id,label,klass="btn",extra="")=>'<button type="button" class="'+klass+'" data-act="'+id+'" '+extra+'>'+label+'</button>';
+const toggle=(id,value,label,active)=>action(id,label,"pill",'data-val="'+value+'" aria-pressed="'+Boolean(active)+'"');
+const note=(text,type="neutral")=>'<div class="feedback '+type+'">'+text+'</div>';
+const head=(tag,title,blurb)=>'<div class="head"><div class="kicker">'+tag+'</div><h1>'+title+'</h1><p class="lead">'+blurb+'</p></div>';
+const card=(title,body,extra="")=>'<section class="card '+extra+'"><h2>'+title+'</h2>'+body+'</section>';
+const sel=(id,label,items,chosen)=>'<div class="filters"><label for="'+id+'">'+label+'</label><span class="selectbox"><select id="'+id+'">'+items.map(([v,l])=>'<option value="'+v+'" '+(String(chosen)===String(v)?"selected":"")+'>'+l+'</option>').join("")+'</select></span></div>';
+const check=(id,caption,checked,sub="",disabled=false)=>'<label class="pick"><input type="checkbox" id="'+id+'" '+(checked?"checked ":"")+(disabled?"disabled ":"")+'><span><b>'+caption+'</b>'+(sub?'<small>'+sub+'</small>':'')+'</span></label>';
+const option=(name,i,caption,chosen)=>'<label class="pick"><input type="radio" name="'+name+'" value="'+i+'" '+(i===chosen?"checked":"")+'><span>'+caption+'</span></label>';
+const numRadio=(name,items,chosen)=>'<div class="picks">'+items.map((a,i)=>option(name,i,a,chosen)).join("")+'</div>';
+function skillEvidence(key){
+  if((key==="geo"&&earned("geo"))||(key==="sources"&&earned("archive")))return "Подтверждено практикумом";
+  return s.learned.includes(key)?"Подтверждено микромодулем":"";
+}
+function skills(){return new Set([...s.base,...Object.keys(SKILLS).filter(key=>skillEvidence(key))]);}
+function ranking(){
+  const known=skills();
+  return Object.entries(PROJECTS).map(([id,p])=>{
+    const parts=[known.has(p.required[0])?40:0,known.has(p.required[1])?25:0,s.interest===p.interest?35:0];
+    return {id,p,parts,score:parts.reduce((a,b)=>a+b,0),gap:p.required.find(k=>!known.has(k))};
+  }).sort((a,b)=>b.score-a.score);
+}
+function zones(){
+  return ZONES.map((z,i)=>{
+    const input=s.scenario===CUSTOM_SCENARIO?s.customZones?.[i]:null;
+    const flow=input?.flow??(s.scenario===1&&i===1?1800:z.flow);
+    const atms=input?.atms??z.atms;
+    return {...z,flow,atms,score:flow/(atms+1)};
+  });
+}
+function compareIndex(a,b){
+  return a.flow*(b.atms+1)-b.flow*(a.atms+1);
+}
+function leadingZone(xs){
+  return xs.reduce((best,z)=>compareIndex(z,best)>0?z:best);
+}
+function map(active,overview=false){
+  const data=zones(), selected=data[active];
+  const pins=data.map((z,i)=>{
+    const [x,y]=areaPosition(z.lat,z.lon);
+    const label='<b aria-hidden="true">'+z.letter+'</b><span>'+z.name+'</span>';
+    return action(overview?"maphome":"maplab",label,"pin",
+      'data-idx="'+i+'" data-map-site="'+i+'" style="--pin-x:'+x*100+'%;--pin-y:'+y*100+'%" aria-label="'+z.letter+' — '+z.name+', '+z.address+'" aria-pressed="'+(i===active)+'"');
+  }).join("");
+  const details=selected
+    ?'<div class="map-place"><strong>'+selected.name+'</strong><span>'+selected.address+'</span></div><dl class="map-values"><div><dt>Проходов/сутки</dt><dd>'+money(selected.flow)+'</dd></div><div><dt>Банкоматы</dt><dd>'+money(selected.atms)+'</dd></div></dl><a class="map-link" href="'+selected.url+'" target="_blank" rel="noopener noreferrer" aria-label="Открыть место: '+selected.name+'">Открыть место ↗</a>'
+    :'<p class="map-empty"><strong>Выберите метку</strong><span>Адрес и показатели появятся здесь.</span></p><a class="map-link" href="https://yandex.com/maps/213/moscow/house/4_y_veshnyakovskiy_proyezd_4k1/Z04YcQ5lSUIOQFtvfXtweX5jYw%3D%3D/" target="_blank" rel="noopener noreferrer">Район на карте ↗</a>';
+  return '<figure class="mapbox"><div class="map-heading"><div><span>Схема района</span><strong>Кампус и станция Вешняки</strong></div><span class="map-scenario">'+SCENARIOS[s.scenario]+'</span></div><div class="map-surface"><canvas class="mapcanvas" aria-hidden="true"></canvas><span class="map-north" aria-hidden="true">С<i></i></span>'+pins+'</div><figcaption class="mapfoot"'+(selected?' data-map-site="'+active+'"':'')+'>'+details+'</figcaption></figure>';
+}
+function bars(fromArticle){
+  const supplier=fromArticle?55.7:55;
+  return [[34.7,"Вузы"],[supplier,"Поставщики"]].map(([v,l],i)=>'<div class="barline '+(i?"other":"")+'"><span>'+l+'</span><div class="barbg"><i style="width:'+v+'%"></i></div><strong>'+money(v)+'%</strong></div>').join("");
+}
+const vertical=(rows)=>'<ol class="steps">'+rows.map(v=>'<li><b>'+v[0]+'</b><span>'+v[1]+(v[2]?'<em>'+v[2]+'</em>':'')+'</span></li>').join("")+'</ol>';
+function openingVote(){
+  const captions=["Станция Вешняки","Корпус ИТиАБД","Поликлиника"];
+  const options=ZONES.map((zone,i)=>action("opening-vote",'<span aria-hidden="true">'+zone.letter+'</span>'+captions[i],"opening-option",'data-val="'+i+'" aria-pressed="'+(s.openingVote===i)+'"')).join("");
+  const message=s.openingVote===null
+    ?"Сверим вашу догадку с расчётом для обычного дня."
+    :"Выбор сохранён. Сверим его с расчётом в практикуме.";
+  return '<div class="intro-question"><h2 id="opening-vote-title">Куда бы вы поехали первым делом?</h2><div class="opening-options" role="group" aria-labelledby="opening-vote-title">'+options+'</div><p class="small">'+message+'</p></div>';
+}
+function introSteps(){
+  const labels=[["request","Запрос банка"],["assignment","Задание"],["map","Карта"]];
+  return '<ol class="intro-steps" aria-label="Этапы кейса">'+labels.map(([stage,label])=>'<li'+(stage===s.introStage?' aria-current="step"':'')+'>'+label+'</li>').join("")+'</ol>';
+}
+function introduction(){
+  const show=currentShow()?"":action("show-start","Показ на 8 минут","subbtn");
+  if(s.introStage==="map"){
+    const guided=s.showStep===0;
+    const start=guided?"":action("open-geo","Перейти к расчёту");
+    const lead=guided?"Покажите площадки на карте. Первую догадку проверим расчётом в практикуме.":"Нажмите метку, чтобы увидеть адрес и учебные данные. Затем откройте расчёт.";
+    return '<section class="hero intro-map" aria-labelledby="intro-title"><div class="hero-text"><div class="kicker">Банковский проект · Карта</div><h1 id="intro-title" tabindex="-1">Какую площадку обследуем первой?</h1><p class="lead">'+lead+'</p><div class="buttons">'+start+show+action("intro-request","Перечитать запрос банка","linkbtn")+'</div>'+introSteps()+'</div>'+map(s.zone,true)+'</section>';
+  }
+  const assignment=s.introStage==="assignment";
+  const title=assignment?"Ваша роль — младший аналитик":"Где нужен новый банкомат?";
+  const lead=assignment?"Сравните три площадки. Выбор обоснуете расчётом, а команда проверит его на выезде.":"На третьей неделе учёбы вы получаете задачу от кафедры. От вашего расчёта зависит, какую площадку команда проверит первой.";
+  const context='<div class="hero-text"><canvas class="mapcanvas cover-atlas" aria-hidden="true"></canvas><div class="kicker">'+(assignment?"Задание первокурсника":"Банковский кейс · Вешняки")+'</div><h1 id="intro-title" tabindex="-1">'+title+'</h1><p class="lead">'+lead+'</p>'+introSteps()+'</div>';
+  let paper;
+  if(assignment){
+    const otherCourses='<details class="fold" data-detail="intro-courses"><summary>Что сделают старшие курсы?</summary>'+vertical(PROJECTS.geo.levels.slice(1))+'</details>';
+    paper='<div class="intro-paper intro-task"><div class="intro-byline"><span class="kicker">Задание от кафедры</span><span>Третья неделя учёбы</span></div><h2>Выберите площадку для выезда</h2><p>Сравните три места по потоку людей и числу действующих банкоматов. Порекомендуйте одно место и подкрепите выбор расчётом.</p><p class="small">Адреса на карте реальные. Числа для сравнения заданы в упражнении.</p>'+otherCourses+'<div class="buttons">'+action("intro-map","Открыть карту")+action("intro-request","Вернуться к письму","subbtn")+show+'</div></div>';
+  }else{
+    paper='<div class="intro-paper"><div class="intro-byline"><span class="kicker">Учебное письмо</span><span>Банк → Финуниверситет</span></div><blockquote>«У нас бюджет на один банкомат. Помогите выбрать, какую из трёх площадок у станции Вешняки обследовать первой».</blockquote>'+openingVote()+'<div class="buttons">'+action("intro-assignment","Получить мою задачу")+show+'</div></div>';
+  }
+  return '<section class="hero intro-cover" aria-labelledby="intro-title">'+context+paper+'</section>';
+}
+function home(){
+  const hero=introduction();
+  const a=card("Почему вузу нужен такой проект",'<p class="deck">С кем промышленные предприятия сотрудничают в инновационных проектах.</p><div>'+bars(false)+'</div><p class="small">Разница по условию задания — <b>20,3 п. п.</b></p>'+jump("diag","Исследовать барьеры","linkbtn"));
+  const b=card("От первой задачи до стартапа",'<div class="chip">Траектория А · Цифровой шторм</div>'+vertical([["1 курс","Решить небольшую задачу партнёра"],["2 курс","Собрать и проверить прототип"],["3 курс","Провести пилот с заказчиком"],["4 курс","Представить продукт как диплом"]])+jump("match","Подобрать проект по навыкам","linkbtn"));
+  const c=card("Как это может работать в Финуниверситете",'<p>Кафедра вместе с заказчиком выделяет первую задачу на неделю. Студент решает её с наставником, бизнес-инкубатор помогает проверить спрос, а стартап-студия сопровождает пилот. Эта последовательность и определяет выбор предпринимательской траектории.</p><p>Такой путь опирается на опыт вуза. В отчёте за 2025 год описаны программа «Стартап как диплом» и пилот студенческого проекта Sental на площадке ВТБ.</p><p class="source-note">'+source("real")+'</p><p class="note"><b>Итоги года</b> Считаем уникальные запущенные студенческие стартапы и сумму фактически полученных инвестиций. В учебной модели запуск подтверждают продукт, акселерация и первый платящий клиент.</p>');
+  const strategy='<details class="card fold standfold" data-detail="strategy"><summary>Почему «Цифровой шторм» подходит ИТиАБД</summary><dl class="data-pair"><dt>А · Цифровой шторм</dt><dd>Первокурсник берёт часть брифа, старшие курсы превращают результат в продукт. Запуски и инвестиции можно проверить в кошельке.</dd><dt>Б · Нейросеть территорий</dt><dd>Данные о рынке труда помогают обновлять учебный план. Для оценки эффекта этой траектории нужны результаты на уровне региона.</dd><dt>В · Сингулярность кампуса</dt><dd>Единая среда соединяет учёбу, стажировки и досуг. Для оценки бесшовности нужны данные о переходах между сервисами.</dd></dl><p>Для пилота ИТиАБД достаточно команды, наставника и одного брифа. Тьютор подбирает роль и микромодуль, данные датчиков помогают проверить гипотезу, а критерии заказчика позволяют принять результат.</p></details>';
+  return hero+'<div class="grid2 fill">'+a+b+'</div>'+c+strategy;
+}
+function diagnostics(){
+  const idx=s.barrier,row=Math.floor(idx/3),col=idx%3,h=HEAT[idx],isArticle=s.supplier==="article";
+  const matrix='<table class="heat" aria-label="Гипотезы о силе барьеров от 1 до 5"><thead><tr><th scope="col">Барьер</th>'+PHASES.map(x=>'<th scope="col">'+x+'</th>').join("")+'</tr></thead><tbody>'+BARRIERS.map((b,r)=>'<tr><th scope="row">'+b+'</th>'+PHASES.map((p,c)=>{const i=r*3+c,n=HEAT[i][0];return '<td>'+action("heat",String(n),"cell l"+n,'data-val="'+i+'" aria-label="'+b+', '+p+', '+n+' из 5" aria-pressed="'+(idx===i)+'"')+'</td>';}).join("")+'</tr>').join("")+'</tbody></table>';
+  const heatcard=card("Карта барьеров",'<p class="deck">Выберите ячейку. Оценки 1–5 — гипотезы команды о силе препятствия на каждом этапе.</p>'+matrix+'<div class="legend"><span>Слабее</span>'+["#eaf1ed","#c4e2d5","#f5dca4","#edbb8e","#984a36"].map(c=>'<i style="background:'+c+'"></i>').join("")+'<span>Сильнее</span></div>');
+  const detail=card(h[1],'<div class="chip">'+BARRIERS[row]+' · '+PHASES[col]+'</div><dl class="data-pair"><dt>Гипотеза</dt><dd>'+h[2]+'</dd><dt>Что меняем</dt><dd>'+h[3]+'</dd><dt>Как проверить</dt><dd>'+h[4]+'</dd></dl>');
+  const context=card("Что означают исходные проценты",'<div class="segments">'+toggle("supplier","brief","Задание",!isArticle)+toggle("supplier","article","Статья вуза",isArticle)+'</div><div>'+bars(isArticle)+'</div><p><b>'+ (isArticle?'21,0':'20,3')+' п. п.</b> — разница долей. Обе доли описывают кооперацию в промышленности. Причины разрыва нужно проверять отдельно.</p><p class="source-note">'+(isArticle?'В пресс-релизе указано 55,7% для поставщиков. ':'В задании указано 55% для поставщиков. ') +source("coop","Публикация Финансового университета")+'</p>');
+  const flowrows=[
+    ["Навыки и интерес студента","Тьютор сверяет профиль с требованиями задачи","Первая роль и микромодуль","Студент выбирает проект и разрешает передачу профиля."],
+    ["Бриф партнёра и агрегаты IoT","Куратор проверяет единицы, система разбивает задачу по курсам","Расчёт дефицита точек обслуживания","Партнёр подтверждает пригодность результата для пилота."],
+    ["Вакансии, брифы и патентные семейства","После устранения дублей строятся тематические ряды","Гипотеза кафедре и сигнал для учебного плана","Кафедра проверяет сигнал интервью и ретроспективным тестом."],
+    ["Сданный результат и подтверждения","Валидатор проверяет критерий и уникальность события","Навык в профиле или запись в FinCoin","Студент видит основание. Наставник разбирает спорный результат."]
+  ];
+  return head("Диагностика","Где теряются проекты","Статистика задаёт вопрос. Карта показывает, в каком месте проверить причины и какие данные собрать.")+'<div class="asym">'+heatcard+detail+'</div>'+context+card("Как данные превращаются в решение",flowDiagram()+'<details><summary>Пояснения к схеме</summary><div class="tablewrap"><table class="flow"><thead><tr>'+["Вход","Обработка","Результат","Кто проверяет"].map(x=>'<th scope="col">'+x+'</th>').join("")+'</tr></thead><tbody>'+flowrows.map(r=>'<tr>'+r.map(c=>'<td>'+c+'</td>').join("")+'</tr>').join("")+'</tbody></table></div></details>');
+}
+
+function match(){
+  const ranked=ranking(), known=skills();
+  const profile=card("Мои интересы и навыки",'<p class="deck">Выберите интерес и отметьте навыки. Практикум и микромодули добавляют подтверждённые навыки автоматически.</p>'+sel("interest","Что интересно",[["data","Анализ данных"],["culture","История и коммуникации"],["open","Пока выбираю"]],s.interest)+'<div class="picks">'+Object.entries(SKILLS).map(([k,a])=>check("skill-"+k,a[0],known.has(k),skillEvidence(k)||a[1],Boolean(skillEvidence(k)))).join("")+'</div>');
+  const list=ranked.map(({id,p,score,parts,gap})=>{
+    const rows=[[SKILLS[p.required[0]][0],parts[0],40],[SKILLS[p.required[1]][0],parts[1],25],["Интерес к теме",parts[2],35]];
+    const why='<details class="fold" data-detail="rank-'+id+'"><summary>Почему такой балл?</summary><dl class="breakdown">'+rows.map(([name,points,max])=>'<div><dt>'+name+'</dt><dd>'+points+' из '+max+'</dd></div>').join("")+'</dl></details>';
+    const next=gap?action("module",'Освоить навык «'+SKILLS[gap][0]+'»',"linkbtn",'data-val="'+gap+'"'):'<span class="chip">Оба навыка есть в профиле</span>';
+    return '<article class="project"><div class="topline"><div><h3>'+p.title+'</h3><span class="small">'+p.role+'</span></div><div class="score">'+score+'<small> / 100</small></div></div><div class="rankbar"><i style="width:'+score+'%"></i></div><p>'+p.brief+'</p>'+why+'<div class="buttons">'+action("project","Открыть практикум","subbtn",'data-val="'+id+'"')+next+'</div></article>';
+  }).join("");
+  const score=card("Подходящие проекты",list+'<p class="small">Сверху проект с наибольшим совпадением. При равенстве выбирает студент. Оценки и баланс FinCoin не влияют на подбор.</p>');
+  let lesson="";
+  if(s.module){
+    const m=MODULES[s.module],response=s.moduleAnswer===null?"":s.moduleAnswer===m.ok?note("<b>Навык подтверждён.</b> "+m.why+" Подбор уже пересчитан.","good"):note("<b>Попробуйте ещё раз.</b> "+m.why,"warn");
+    lesson='<section class="card" id="lesson"><div class="kicker">Микромодуль · '+SKILLS[s.module][0]+'</div><h2>'+m.name+'</h2><p>'+m.q+'</p><div class="segments">'+m.a.map((a,i)=>toggle("module-answer",i,a,i===s.moduleAnswer)).join("")+'</div>'+response+'</section>';
+  }
+  let app=sel("request-project","Проект для заявки",Object.entries(PROJECTS).map(([k,v])=>[k,v.short]),s.requestProject)+check("consent","Разрешаю передать учебный профиль куратору",s.consent,"В этом прототипе заявка моделируется внутри вкладки.")+'<div class="buttons">'+action("request","Проверить заявку","subbtn")+'</div>';
+  if(!s.consent)app+=note("Без согласия рекомендация доступна, а передача профиля заблокирована.");
+  else if(s.requests.includes(s.requestProject))app+=note("Учебная заявка зарегистрирована. Куратор видит выбранную роль и подтверждённые навыки.","good");
+  else app+=note("Можно проверить регистрацию заявки по выбранному проекту.");
+  const next=fieldwork();
+  const month=card("Первый месяц в проекте",vertical([["Нед. 1","Собрать профиль и выбрать роль","Примеры учебных работ подтверждают базовые навыки."],["Нед. 2","Пройти микромодуль и обсудить бриф","Куратор партнёра отвечает на один конкретный вопрос."],["Нед. 3","Проверить задачу на небольшой выборке","Старшекурсник помогает разобрать допущения."],["Нед. 4","Показать расчёт и получить отзыв","Результат пополняет портфолио и открывает следующий уровень."]]));
+  return head("Цифровой двойник","Какая задача мне подходит?","Измените профиль и посмотрите, как меняется рекомендация.")+'<div class="grid2">'+profile+score+'</div>'+next+lesson+'<div class="grid2">'+month+card("Заявка куратору",app)+'</div>';
+}
+function projectTabs(){
+  return '<div class="segments" aria-label="Выбор проекта">'+Object.entries(PROJECTS).map(([id,p])=>toggle("lab-project",id,p.short,s.project===id)).join("")+'</div>';
+}
+function fieldwork(){
+  if(!earned("geo"))return "";
+  const choices=["Поток и доступность по дням недели и времени суток","Средний поток только за один день","Только расстояние до ближайшего банкомата"];
+  const answer=s.fieldworkAnswer;
+  const feedback=answer===null?"":answer===0
+    ?note("<b>План принят.</b> Такой ряд позволяет отличить разовое событие от устойчивого спроса и оценить, удобно ли место для клиентов.","good")
+    :note("Добавьте наблюдения за несколько дней и проверьте доступность площадки. Один показатель может скрыть важное ограничение.","warn");
+  return '<section class="card fieldwork" id="fieldwork" tabindex="-1"><div class="kicker">Следующее задание · полевой аналитик</div><h2>Проверить устойчивость спроса</h2><p>Куратор просит подготовить план обследования площадки перед пилотом. Какие данные соберёте?</p><div class="segments">'+choices.map((text,i)=>toggle("fieldwork-answer",i,text,answer===i)).join("")+'</div>'+feedback+'</section>';
+}
+function openingVoteComparison(acceptedZone){
+  const guess=ZONES[s.openingVote];
+  if(!guess||!acceptedZone||s.scenario!==0)return "";
+  const matches=guess.letter===acceptedZone.letter;
+  const heading=matches?"Догадка совпала с расчётом":"Расчёт изменил выбор";
+  const values=[["Первый выбор",guess.name],["По расчёту",acceptedZone.name]];
+  return '<div class="vote-comparison"><h3>'+heading+'</h3><dl>'+values.map(([label,value])=>'<div><dt>'+label+'</dt><dd>'+value+'</dd></div>').join("")+'</dl></div>';
+}
+function geoProgressCard(acceptedZone){
+  const progress=s.geoProgress;
+  const current=ranking().find(item=>item.id==="geo").score;
+  const score=progress
+    ?progress.before===progress.after
+      ?'<b>'+progress.after+' из 100.</b> Геоаналитика уже учитывалась в подборе. Теперь она подтверждена практикумом.'
+      :'Вы подтвердили навык геоаналитики. При первом зачёте оценка совпадения вашего профиля с банковским проектом выросла на '+(progress.after-progress.before)+' баллов (<b>'+progress.before+' → '+progress.after+' из 100</b>).'
+    :'<b>'+current+' из 100.</b> Навык геоаналитики подтверждён практикумом.';
+  const bank=acceptedZone?'<dt>Для банка</dt><dd>В учебном проекте команда рекомендует обследовать площадку <b>«'+acceptedZone.name+'»</b>. После установки здесь было бы больше всего проходов в сутки в расчёте на один банкомат.</dd>':"";
+  const outcome='<dl class="data-pair">'+bank+'<dt>Для студента</dt><dd>'+score+'</dd><dt>Следующее задание</dt><dd>В роли <b>полевого аналитика</b> составьте план выезда. Банку предстоит выяснить, сохраняется ли спрос в другие дни и часы.</dd></dl>';
+  return card(acceptedZone?"Что дал ваш расчёт банку и студенту?":"Ваш результат по банковскому проекту",openingVoteComparison(acceptedZone)+outcome+'<div class="buttons">'+action("open-fieldwork","Составить план выезда")+jump("wallet","Посмотреть кошелёк")+'</div>',"progress-record");
+}
+function calculationReceipt(xs,choice,best){
+  const leaders=xs.filter(z=>compareIndex(z,best)===0);
+  const summary=leaders.length===1
+    ?'<b>'+best.name+' лидирует.</b> Индекс площадки — '+indexLabel(best)+'. Это наибольшее число проходов на одну точку после установки.'
+    :'<b>Одинаковый индекс.</b> Площадки «'+leaders.map(z=>z.name).join('», «')+'» делят первое место. Для выбора сравните стоимость и доступность площадок.';
+  const lines=xs.map((z,i)=>{
+    const leading=leaders.includes(z);
+    const tags=[i===choice?"Ваш выбор":"",leading?"Максимум":""].filter(Boolean).join(" · ");
+    return '<tr'+(leading?' class="best-zone"':'')+'><th scope="row">'+z.name+(tags?'<small>'+tags+'</small>':'')+'</th><td>'+money(z.flow)+' ÷ ('+z.atms+' + 1)</td><td><b>'+indexLabel(z)+'</b></td></tr>';
+  }).join("");
+  const visual=xs.map(z=>{
+    const width=best.score===0?0:100*z.score/best.score;
+    const style=leaders.includes(z)?" is-leader":"";
+    return '<div class="result-line'+style+'"><span>'+z.name+'</span><div class="result-track"><i style="width:'+width+'%"></i></div><b>'+indexLabel(z)+'</b></div>';
+  }).join("");
+  return card("Индексы площадок",'<p>'+summary+'</p><div class="result-chart">'+visual+'</div><details data-detail="result-math"><summary>Как посчитали индекс</summary><div class="tablewrap"><table><thead><tr><th scope="col">Площадка</th><th scope="col">Расчёт</th><th scope="col">Индекс</th></tr></thead><tbody>'+lines+'</tbody></table></div><p class="small">Индексы сравниваются до округления. В таблице показано до двух знаков после запятой.</p></details>',"receipt");
+}
+function geoInputs(xs){
+  const fields=xs.map((z,i)=>'<fieldset class="zone-inputs"><legend>'+z.letter+' · '+z.name+'</legend><label>Проходов за сутки<input type="number" id="flow-'+i+'" name="flow-'+i+'" min="0" max="10000000" step="1" required inputmode="numeric" value="'+z.flow+'"></label><label>Банкоматы<input type="number" id="atms-'+i+'" name="atms-'+i+'" min="0" max="10000" step="1" required inputmode="numeric" value="'+z.atms+'"></label></fieldset>').join("");
+  return '<form id="geo-inputs">'+fields+'<div class="buttons"><button class="btn" type="submit">Пересчитать площадки</button></div></form><p class="small">Баллы начисляются за стандартный кейс. Свои данные можно проверять сколько угодно раз.</p>';
+}
+function geoLab(){
+  const xs=zones(),best=leadingZone(xs),selected=xs[s.zone],res=s.geoResult;
+  const custom=s.scenario===CUSTOM_SCENARIO;
+  const checkedZone=custom?null:xs[res?.choice];
+  const acceptedZone=checkedZone&&compareIndex(checkedZone,best)===0?checkedZone:null;
+  let feedback="";
+  if(checkedZone){
+    const z=checkedZone;
+    if(acceptedZone)feedback=note('<b>Расчёт принят.</b> У площадки «'+z.name+'» максимальный индекс — '+indexLabel(z)+'. '+(res.newCredit?'Начислено 100 FinCoin.':'Этот кейс уже зачтён. За повторное решение баланс сохранён.'),'good');
+    else feedback=note('<b>Пересмотрите выбор.</b> Индекс площадки «'+z.name+'» равен '+indexLabel(z)+'. У площадки «'+best.name+'» он выше ('+indexLabel(best)+').','warn');
+  }
+  const calc='<div class="tablewrap"><table><thead><tr><th scope="col">Площадка</th><th scope="col">Проходов за сутки</th><th scope="col">Банкоматы, шт.</th></tr></thead><tbody>'+xs.map(z=>'<tr><td>'+z.letter+' · '+z.name+'</td><td>'+money(z.flow)+'</td><td>'+z.atms+'</td></tr>').join("")+'</tbody></table></div>';
+  const change=s.scenario===1?'<p class="change"><b>Изменилось одно условие.</b> У кампуса теперь '+money(xs[1].flow)+' проходов за сутки вместо '+money(ZONES[1].flow)+'. Число банкоматов прежнее.</p>':'';
+  const brief=card("Что известно о площадках",sel("day","Сценарий",SCENARIOS.map((v,i)=>[i,v]),s.scenario)+change+(custom?geoInputs(xs):calc)+'<p class="note"><b>Индекс = поток ÷ (банкоматы + 1).</b> Единица — новый банкомат. Числа взяты из учебного сценария.</p>');
+  const instructions=custom?'На карте можно посмотреть значения последнего расчёта.':'Выберите на карте площадку с наибольшим индексом и проверьте ответ.';
+  const choose='<section class="card" id="geo-choice" tabindex="-1" aria-labelledby="geo-choice-title"><h2 id="geo-choice-title">Какую зону обследовать?</h2><p class="deck">'+instructions+'</p>'+map(s.zone)+(custom?"":'<div class="buttons">'+action("validate-geo","Проверить выбор","btn",selected?"":"disabled")+'</div>'+feedback)+'</section>';
+  const receipt=custom?s.customZones!==null:res!==null;
+  const progress=earned("geo")?geoProgressCard(acceptedZone):"";
+  const breakdown=receipt?calculationReceipt(xs,res?.choice??s.zone,best):"";
+  return '<div class="grid2">'+brief+choose+'</div>'+(acceptedZone?progress+breakdown:breakdown+progress)+card("Как задача банка превращается в учебный проект",'<p>Корпус ИТиАБД, станция Вешняки и поликлиника находятся по реальным адресам. Поток и количество банкоматов заданы для учебного расчёта. В реальном проекте команда после расчёта проверила бы доступность, стоимость размещения и устойчивость спроса на выезде. Пример взаимодействия Финуниверситета с ВТБ — конкурс «Бизнес-прорыв» для студенческих продуктов на стадии MVP.</p><p class="source-note">'+source("case")+'</p>');
+}
+const museumDates=["31 октября 1918 года","2 марта 1919 года","17 сентября 1946 года"];
+function archiveLab(){
+  let answer="";
+  if(s.archiveResult){
+    const r=s.archiveResult;
+    if(r.ok)answer=note('<b>Модуль принят.</b> Дата открытия подтверждена, автор и ссылка сохранены, учебная школьная площадка подтвердила использование. '+(r.newCredit?"В профиле подтверждена работа с источниками. Начислено 70 FinCoin.":"Вклад уже есть в истории."),"good")+'<div class="buttons">'+jump("wallet","Посмотреть кошелёк")+'</div>';
+    else answer=note('<b>Нужна доработка.</b> '+r.reason,"warn");
+  }
+  const a=card("Материалы архива",'<p>Вуз ведёт свою историю от Финансово-экономического института. Для школьного модуля нужно подписать карточку «Открытие института» и сохранить происхождение сведений.</p>'+vertical([["1918","31 октября учреждён институт"],["1919","2 марта институт открылся"],["1946","17 сентября два института объединились в Московский финансовый институт"]])+'<p class="source-note">'+source("history")+'</p>');
+  const b=card("Проверить музейную карточку",'<fieldset><legend>Какую дату указать для открытия?</legend>'+numRadio("museum-date",museumDates,s.date)+'</fieldset>'+check("author","Указать автора карточки и ссылку на историю вуза",s.author,"В карточке будет указано «Студенческая редакция» и приведена ссылка на источник.")+check("receipt","Приложить подтверждение школьной площадки",s.receipt,"Учебная квитанция показывает, что опубликованный модуль использован на уроке.")+action("validate-archive","Проверить вклад","btn")+answer);
+  return '<div class="grid2">'+a+b+'</div>';
+}
+function briefPlanner(){
+  const project=PROJECTS[s.brief], brief=BRIEFS[s.brief];
+  const controls=sel("partner-brief","Входящий бриф",Object.entries(PROJECTS).map(([k,v])=>[k,v.short]),s.brief);
+  const plan=s.briefReady?'<div class="feedback good" role="status"><b>Сформированы четыре учебных задания.</b> '+brief.review+'</div><p class="small">Под каждой задачей указан результат, который наставник сможет проверить.</p>'+vertical(project.levels):"";
+  return card("Как бриф превращается в задачи по курсам",'<p class="deck">Выберите пример брифа. Платформа подберёт задания по тегу компетенции и уровню курса.</p>'+controls+'<dl class="data-pair"><dt>Цель</dt><dd>'+project.brief+'</dd><dt>Данные</dt><dd>'+brief.data+'</dd><dt>Тег</dt><dd>'+SKILLS[project.required[1]][0]+'</dd></dl><div class="buttons">'+action("plan-brief","Сформировать план","subbtn")+'</div>'+plan);
+}
+function lab(){
+  const g=s.project==="geo";
+  return head("Практикум",g?"Куда отправить команду банка?":"Открытый музей финансов",g?"Вы — младший аналитик. Банк рассматривает три места для нового банкомата. Сравните показатели и порекомендуйте площадку для первого выезда.":"Соберите историческую карточку, которую можно использовать на школьном уроке.")+projectTabs()+(g?geoLab():archiveLab())+briefPlanner();
+}
+function wallet(){
+  const amount=balance(), dossier=DOSSIERS[s.dossier], launched=earned("pilot"), count=s.ledger.length;
+  const wall='<section class="card bigbal"><div class="kicker">Кошелёк FinCoin</div><div class="metric">'+money(amount)+' <span class="unit">FinCoin</span></div><p class="muted">'+count+' '+qty(count,"подтверждённое начисление","подтверждённых начисления","подтверждённых начислений")+' в этой вкладке</p></section>';
+  const records=count?'<ol class="ledger">'+[...s.ledger].reverse().map(t=>'<li><div><b>'+t.title+'</b><small>'+t.evidence+'</small><small>'+t.time+' · '+({geo:"Геоаналитика",archive:"Музейный модуль",pilot:"Акселератор"})[t.id]+'</small></div><span class="plus">+'+t.points+'</span></li>').join("")+'</ol>':'<p>Здесь появится запись после проверки результата. В истории будут видны действие, основание и сумма.</p><div class="buttons">'+jump("lab","Перейти в практикум","btn")+'</div>';
+  const metrics=card("Итоги учебного акселератора",'<div class="grid2"><div><div class="metric">'+(launched?1:0)+'</div><div class="small">запущено стартапов</div></div><div><div class="metric">'+money(s.investment)+' ₽</div><div class="small">получено инвестиций</div></div></div><p class="small">Модель одного проекта. Выручка от первого клиента подтверждает спрос. В сумму инвестиций входят только поступления от инвестора.</p>');
+  let pilot=sel("dossier","Комплект подтверждений",Object.entries(DOSSIERS).map(([k,d])=>[k,d.name]),s.dossier)+'<div class="tablewrap"><table><thead><tr><th>Что проверяем</th><th>В учебном досье</th></tr></thead><tbody>'+
+  [["Рабочий продукт",dossier.mvp?"есть прототип":"нет"],["Акселерация",dossier.accel?"пройдена":"нет"],["Первый платящий клиент",dossier.client?"оплата подтверждена":"нет"],["Инвестиции",money(dossier.paid)+" ₽ подтверждено"]].map(x=>'<tr><td>'+x[0]+'</td><td>'+x[1]+'</td></tr>').join("")+'</tbody></table></div><div class="buttons">'+action("validate-pilot","Проверить досье","subbtn")+'</div>';
+  if(s.pilotResult)pilot+=note(s.pilotResult.text,s.pilotResult.ok?"good":"warn");
+  if(!earned("geo"))pilot+=(s.pilotResult?"":note("Для запуска сначала нужен принятый расчёт по банковскому кейсу."))+action("open-geo","Открыть задачу банка","linkbtn");
+  const pay=card("От расчёта к первому клиенту",'<p class="deck">На старших курсах учебная команда превращает аналитический расчёт в продукт. Примерьте роль эксперта акселератора и проверьте досье.</p>'+pilot);
+  const summary='<div class="grid2 fill">'+wall+metrics+'</div>'+card("История начислений",records);
+  return head("Экономика признания","За что начислены FinCoin","Это учебные баллы за принятый результат. Каждая работа даёт одно начисление, а в истории можно посмотреть, за что именно.")+(s.showStep===SHOW.length-1?pay+summary:summary+pay);
+}
+
+function projection(){
+  const d=SIGNALS[s.subject], series=d.vac.map((_,i)=>100*(.5*d.vac[i]/d.vac[0]+.3*d.brief[i]/d.brief[0]+.2*d.pat[i]/d.pat[0]));
+  const base=series[4], slope=(base-series[2])/2, goal=base+s.years*slope;
+  const extremes=[base+s.years*slope*.75,base+s.years*slope*1.25].sort((a,b)=>a-b);
+  return {d,series,base,slope,goal,extremes};
+}
+function patentResearch(d){
+  const patentChange=d.pat[4]-d.pat[2], briefChange=d.brief[4]-d.brief[2];
+  const promising=patentChange>0 && briefChange>0;
+  const result=promising?"Проверить применимость темы с партнёром.":"Сначала подтвердить спрос у заказчиков.";
+  const rationale=promising
+    ?"Оба сигнала растут: исследователи развивают тему, и компании чаще формулируют задачи. Кафедре есть смысл назначить небольшую проверку на данных партнёра."
+    :"Патентов стало больше, а брифов компаний меньше. Патенты показывают исследовательскую активность. Для пилота нужен заказчик с задачей и готовностью проверить результат.";
+  const docs=PATENT_SAMPLE.filter(record=>PATENT_TERMS[s.subject].test(record.abstract));
+  const families=new Set(docs.map(record=>record.family)).size;
+  const analysis=s.patentScan?'<div class="feedback good" role="status">Найдено '+docs.length+' '+qty(docs.length,"документ","документа","документов")+' и '+families+' '+qty(families,"уникальное семейство","уникальных семейства","уникальных семейств")+'. Документы одного семейства считаются один раз.</div><div class="tablewrap"><table><thead><tr><th scope="col">Ведомство</th><th scope="col">Семейство</th><th scope="col">Аннотация</th></tr></thead><tbody>'+docs.map(record=>'<tr><td>'+record.office+'</td><td>'+record.family+'</td><td>'+record.abstract+'</td></tr>').join("")+'</tbody></table></div>':"";
+  const delta=n=>n>0?"+"+n:String(n);
+  return card("Какую тему исследовать к 2028 году",'<div class="grid2"><div><h3>'+d.topic+'</h3><dl class="data-pair"><dt>Патенты за 2024–2026</dt><dd>'+d.pat[2]+' → '+d.pat[4]+' ('+delta(patentChange)+')</dd><dt>Брифы за 2024–2026</dt><dd>'+d.brief[2]+' → '+d.brief[4]+' ('+delta(briefChange)+')</dd></dl>'+note('<b>'+result+'</b> '+rationale,promising?"good":"warn")+'<p class="small"><b>Что проверяем дальше.</b> '+d.test+'</p>'+'</div><div><h3>Проверить патентную выборку</h3><p class="small">Шесть вымышленных документов показывают очистку данных отдельно от годовых рядов прогноза. Здесь простой фильтр по терминам, в пилоте — группировка аннотаций языковой моделью и проверка экспертом.</p><div class="buttons">'+action("scan-patents","Анализировать документы","subbtn")+'</div></div></div>'+analysis);
+}
+function forecast(){
+  const {d,series,base,goal,extremes}=projection(),end=2026+s.years;
+  const chart='<div class="chartbox"><canvas id="forecast-chart" role="img" aria-label="Индекс по учебному ряду за 2026 год '+Math.round(base)+', в сценарии на '+end+' год '+Math.round(goal)+'. Данные доступны в разделе «Как посчитан индекс»."></canvas></div><div class="chartlegend"><span>Учебные наблюдения</span><span>Продолжение тренда</span></div>';
+  const controls=sel("subject","Тема",Object.entries(SIGNALS).map(([k,v])=>[k,v.name]),s.subject)+'<div class="segments"><b class="small">Горизонт</b>'+[3,4,5].map(y=>toggle("years",y,y+' '+qty(y,"год","года","лет"),s.years===y)).join("")+'</div>';
+  const c=card("Индекс отраслевого спроса",controls+chart+'<p class="source-note">Учебные данные. За 100 взят спрос в 2022 году.</p>');
+  const out=card("Решение для учебного плана",'<div class="cap">Сценарий на '+end+' год</div><div class="metric">'+Math.round(goal)+' <span class="small">'+qty(Math.round(goal),"пункт","пункта","пунктов")+' индекса</span></div><p>В 2026 году индекс равен '+Math.round(base)+'. При изменении темпа на четверть сценарные значения лежат в диапазоне <b>'+Math.round(extremes[0])+'–'+Math.round(extremes[1])+'</b>.</p>'+note(goal>base?'<b>Предложение.</b> Опробовать микромодуль «'+d.module+'» в небольшой группе и сверить результат с отзывом заказчика.':'<b>Предложение.</b> Сохранить модуль «'+d.module+'» как факультатив. Перед расширением собрать новые задачи компаний.')+'<p class="small">Диапазон показывает, как результат зависит от выбранного темпа.</p>');
+  const research=patentResearch(d);
+  const rows=d.vac.map((v,i)=>'<tr><td>'+(2022+i)+'</td><td>'+v+'</td><td>'+d.brief[i]+'</td><td>'+d.pat[i]+'</td><td>'+Math.round(series[i])+'</td></tr>').join("");
+  const table='<div class="tablewrap"><table><thead><tr><th>Год</th><th>Вакансии</th><th>Брифы</th><th>Семейства патентов</th><th>Индекс</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
+  const method='<details class="card fold standfold" data-detail="forecast-method"><summary>Как посчитан индекс</summary><p>Каждый ряд сравниваем с 2022 годом. Вакансии дают 50% общего индекса, запросы компаний — 30%, патентные семейства — 20%. Семейство объединяет патентные документы об одном изобретении.</p>'+table+'<p>Средний годовой прирост за 2024–2026 годы продлеваем на выбранный горизонт. Для границ сценария меняем темп на четверть в обе стороны.</p><p class="small">Перед пилотом нужны очистка дублей и проверка ошибки на отложенных годах. Для сравнения подойдёт простой прогноз «как в прошлом году».</p></details>';
+  return head("Предиктивная аналитика","Что понадобится индустрии?","Выберите тему и горизонт. График покажет, что будет со спросом, если недавняя тенденция сохранится.")+'<div class="asym">'+c+out+'</div>'+research+method;
+}
+function ethics(){
+  const v=VALUES[s.value];
+  const options='<div class="eth-menu">'+VALUES.map((item,i)=>action("value",item[0],"", 'data-val="'+i+'" aria-pressed="'+(i===s.value)+'"')).join("")+'</div>';
+  const feedback=s.verdict===null?note("Выберите условие. Здесь появится решение алгоритма."):note(s.verdict?'<b>Проверка пройдена.</b> '+v[4]:'<b>Сработало ограничение.</b> '+v[5],s.verdict?"good":"warn");
+  const test=card(v[0],'<div class="cap">Проверка правила</div><p>'+v[1]+'</p><div class="segments">'+toggle("verdict","yes",v[2],s.verdict===true)+toggle("verdict","no",v[3],s.verdict===false)+'</div>'+feedback+'<p class="small">Здесь можно проверить оба исхода. Для начисления баллов откройте практикум.</p>');
+  return head("Этические правила","Как ценность меняет решение","Выберите одну из десяти корпоративных ценностей и проверьте два исхода. Названия взяты из Кодекса этики Финуниверситета, условия проверок разработаны для проекта.")+'<div class="grid2">'+card("Корпоративные ценности",options)+test+'</div>'+card("Кто отвечает за решение",'<p>Студент видит основание рекомендации и управляет согласием. Наставник принимает спорную работу на ручную проверку, а представитель партнёра подтверждает результат пилота. Баланс FinCoin не влияет на то, какой проект откроется студенту.</p><p class="source-note">'+source("ethics")+'</p>');
+}
+function guide(){
+  const timings='<ol class="timing">'+DEFENSE.map((x,i)=>'<li><time>'+x[0]+'</time><div><b>'+x[1]+'</b><p class="small">'+x[2]+'</p>'+action("show-step","Открыть шаг "+(i+1),"linkbtn",'data-val="'+i+'"')+'</div></li>').join("")+'</ol>';
+  const team=card("Как разделить работу на 7–10 человек",'<p>Для команды из семи человек подойдут такие роли.</p><ol class="plainlist"><li>Координатор собирает сюжет и следит за временем защиты.</li><li>Аналитик проверяет знаменатели и готовит карту барьеров.</li><li>Куратор индустриального кейса отвечает за бриф и критерий приёмки.</li><li>Разработчик тьютора настраивает профиль, подбор и микромодули.</li><li>Аналитик прогноза готовит ряды, модель и ограничения.</li><li>Разработчик практикума и FinCoin отвечает за расчёт и повторные попытки.</li><li>Редактор по истории и этике сверяет источники и проверяет обе ветви каждого правила.</li></ol><p class="small">При восьми–десяти участниках можно отдельно назначить дизайнера, тестировщика и ведущего демонстрации.</p>');
+  const sources=card("Источники и границы модели",'<p>Основа проекта — задание к семинару «Архитектура Финуниверситета 4.0: от цифрового следа к экосистеме смыслов» по дисциплине «Финансовый университет: история и современность».</p><ol class="plainlist sources">'+["coop","ethics","case","real","history"].map(k=>'<li>'+source(k)+'</li>').join("")+'</ol><p class="note"><b>Что проверяет этот прототип.</b> Подбор, микромодули, декомпозиция брифа, группировка патентных документов, сценарные расчёты, учебная заявка и начисления работают по локальным правилам. Адреса на карте реальные. Поток, число банкоматов, патентная выборка и финансовые суммы смоделированы. Обучение нейросетей, данные банка и операции с деньгами относятся к следующему этапу разработки.</p>');
+  return head("К семинару","Защита за восемь минут","Основной вопрос выступления — как первокурсник получает посильную часть отраслевой задачи, а вуз доводит результат до пилота.")+card("Сценарий демонстрации",'<div class="buttons">'+action("show-start","Показ на 8 минут")+'</div>'+timings)+'<div class="grid2">'+team+sources+'</div>'+card("Как проверить идею после семинара",'<p>Для первого пилота предлагаем взять одну кафедру, одного индустриального наставника и один бриф на четыре недели. До запуска зафиксируем сроки поиска задачи и доступа к данным в предыдущем потоке. После пилота сравним медиану времени до первой принятой работы, долю работ с отзывом партнёра и причины отказов.</p><p>Через учебный год отдельно посчитаем запуски и подтверждённые инвестиции. Условные баллы студента в эти показатели не входят.</p>')+card("Повтор демонстрации",'<p>Состояние хранится в этой вкладке, если браузер разрешает локальное хранение. Для новой репетиции можно очистить её учебные ответы и начисления.</p><div class="buttons">'+action("reset-prompt","Начать демонстрацию заново","subbtn")+'</div><div id="reset-confirm"></div>');
+}
+
+function canvasBox(canvas){
+  const box=canvas.getBoundingClientRect();
+  const pixel=Math.min(window.devicePixelRatio||1,2);
+  const w=box.width,h=box.height;
+  if(w<2||h<2)return null;
+  canvas.width=Math.round(w*pixel);canvas.height=Math.round(h*pixel);
+  const ctx=canvas.getContext("2d");
+  if(!ctx)return null;
+  ctx.setTransform(pixel,0,0,pixel,0,0);
+  return {ctx,w,h};
+}
+function drawMap(canvas){
+  const dims=canvasBox(canvas);
+  if(!dims)return;
+  const {ctx:c,w,h}=dims;
+  const point=([lat,lon])=>{
+    const [x,y]=areaPosition(lat,lon);
+    return [x*w,y*h];
+  };
+  const path=coordinates=>{
+    coordinates.forEach((location,i)=>{
+      const [x,y]=point(location);
+      if(i)c.lineTo(x,y);else c.moveTo(x,y);
+    });
+  };
+  const line=(coordinates,color,width,dashes=[])=>{
+    c.beginPath();path(coordinates);
+    c.setLineDash(dashes);c.strokeStyle=color;c.lineWidth=width;c.stroke();
+    c.setLineDash([]);
+  };
+  const region=(coordinates,color)=>{
+    c.beginPath();path(coordinates);c.closePath();c.fillStyle=color;c.fill();
+  };
+  c.fillStyle="#f1eee5";c.fillRect(0,0,w,h);
+  c.lineCap="round";c.lineJoin="round";
+
+  // District outlines are schematic. Positions of the three sites use their coordinates.
+  const rail=[[55.7253,37.7890],[55.7243,37.7926],[55.7227,37.7965],[55.721944,37.798889],[55.7204,37.8046]];
+  const avenue=[[55.7193,37.7887],[55.7184,37.7909],[55.71696,37.79332],[55.71614,37.7961],[55.7150,37.8028]];
+  const passage=[[55.71696,37.79332],[55.71765,37.79375],[55.71925,37.79456],[55.7204,37.79516],[55.7211,37.7962]];
+  const street=[[55.72124,37.79556],[55.7206,37.79643],[55.71977,37.7978],[55.7195,37.7991],[55.71903,37.80155],[55.7187,37.8042]];
+  const park=[[55.7257,37.789],[55.7257,37.8044],[55.7210,37.8044],[55.72271,37.7991],[55.7246,37.794]];
+  region(park,"#cfdfca");
+  region([[55.7234,37.789],[55.7234,37.7921],[55.7223,37.7935],[55.7211,37.79305],[55.7211,37.789]],"#e1e6d3");
+  region([[55.7191,37.79755],[55.71871,37.79978],[55.71714,37.7990],[55.71763,37.79636]],"#e2e8d7");
+
+  c.save();
+  c.beginPath();path(park);c.closePath();c.clip();
+  c.fillStyle="#7a9c7836";
+  for(let y=6;y<h;y+=14){
+    for(let x=6;x<w;x+=15){
+      const offset=(x*13+y*7)%7;
+      c.beginPath();c.arc(x+offset,y+offset*.5,1.15,0,Math.PI*2);c.fill();
+    }
+  }
+  c.restore();
+
+  for(let lon=37.790;lon<MAP_BOUNDS.east;lon+=.002)
+    line([[MAP_BOUNDS.south,lon],[MAP_BOUNDS.north,lon]],"#77847822",.8);
+  for(let lat=55.716;lat<MAP_BOUNDS.north;lat+=.0015)
+    line([[lat,MAP_BOUNDS.west],[lat,MAP_BOUNDS.east]],"#77847822",.8);
+  for(const road of [avenue,passage,street]){
+    const main=road===avenue;
+    const width=main?12:8;
+    line(road,main?"#bbab8d":"#c3c6b7",width+2.2);
+    line(road,main?"#fbe6ba":"#fffaf0",width);
+  }
+  line(rail,"#d4d6db",11);
+  line(rail,"#53546e",4.4);
+  line(rail,"#e8e4ea",1.3,[2,5]);
+
+  if(canvas.classList.contains("cover-atlas"))return;
+  function label(text,location,options={}){
+    const [x,y]=point(location);
+    c.save();c.translate(x,y);
+    if(options.angle)c.rotate(options.angle);
+    c.font=(options.weight||650)+" "+(options.size||11)+"px system-ui, sans-serif";
+    c.textAlign="center";c.textBaseline="middle";
+    c.strokeStyle=options.halo||"#f3efe6";c.lineWidth=3.5;c.strokeText(text,0,0);
+    c.fillStyle=options.color||"#485551";c.fillText(text,0,0);
+    c.restore();
+  }
+  label("Кусковский лесопарк",[55.72342,37.7958],{color:"#41624d",halo:"#cfdfca",size:w<350?10:12,weight:730});
+  label("Рязанский проспект",[55.71602,37.7931],{angle:.19,color:"#654d2f",size:w<350?10:11});
+  if(w>=382){
+    label("ул. Вострухина",[55.71887,37.80058],{angle:.13});
+    label("4-й Вешняковский проезд",[55.72036,37.79248],{size:10});
+  }
+}
+function drawChart(canvas){
+  const dims=canvasBox(canvas);if(!dims)return;
+  const {ctx:c,w,h}=dims;
+  const {series,base,slope,extremes}=projection(),n=4+s.years;
+  const values=[...series];
+  for(let i=1;i<=s.years;i++)values.push(base+slope*i);
+  const pad={l:36,r:28,t:13,b:27}, min=Math.floor((Math.min(...values,...extremes)-4)/20)*20, max=Math.ceil((Math.max(...values,...extremes)+4)/20)*20;
+  const x=i=>pad.l+(w-pad.l-pad.r)*i/n, y=v=>h-pad.b-(v-min)/(max-min)*(h-pad.b-pad.t);
+  c.font="12px Arial, sans-serif";c.textAlign="right";c.textBaseline="middle";
+  const step=max-min>120?40:20;
+  for(let v=min;v<=max;v+=step){c.strokeStyle="#cfdee4";c.lineWidth=1;c.beginPath();c.moveTo(x(0),y(v));c.lineTo(x(n),y(v));c.stroke();c.fillStyle="#465a64";c.fillText(v,x(0)-7,y(v));}
+  c.beginPath();c.moveTo(x(4),y(base));c.lineTo(x(n),y(extremes[0]));c.lineTo(x(n),y(extremes[1]));c.closePath();c.fillStyle="#d9eaf4";c.fill();
+  const line=(start,end,color,dash)=>{c.strokeStyle=color;c.lineWidth=2.6;c.setLineDash(dash);c.beginPath();for(let i=start;i<=end;i++)i===start?c.moveTo(x(i),y(values[i])):c.lineTo(x(i),y(values[i]));c.stroke();c.setLineDash([]);};
+  line(0,4,"#087f82",[]);line(4,n,"#2f648b",[5,4]);
+  [0,1,2,3,4,n].forEach(i=>{c.beginPath();c.fillStyle=i===n?"#2f648b":"#087f82";c.arc(x(i),y(values[i]),3.3,0,Math.PI*2);c.fill();});
+  c.fillStyle="#465a64";c.textAlign="center";[0,2,4,n].forEach(i=>c.fillText(2022+i,x(i),h-10));
+}
+const canvasSizes=new WeakMap();
+function paintCanvas(canvas){
+  const box=canvas.getBoundingClientRect();
+  const pixel=Math.min(window.devicePixelRatio||1,2);
+  if(box.width<2||box.height<2)return;
+  const previous=canvasSizes.get(canvas);
+  if(previous&&previous.width===box.width&&previous.height===box.height&&previous.pixel===pixel)return;
+  canvasSizes.set(canvas,{width:box.width,height:box.height,pixel});
+  if(canvas.classList.contains("mapcanvas"))drawMap(canvas);else drawChart(canvas);
+}
+const sizeObserver="ResizeObserver" in window
+  ?new ResizeObserver(entries=>entries.forEach(entry=>paintCanvas(entry.target)))
+  :null;
+function drawCanvases(){
+  sizeObserver?.disconnect();
+  content.querySelectorAll("canvas").forEach(canvas=>{
+    paintCanvas(canvas);
+    sizeObserver?.observe(canvas);
+  });
+}
+
+function flowDiagram(){
+  const boxes=[
+    [16,10,246,"Профиль студента","Навыки, интерес, согласие",false],
+    [326,10,246,"Бриф и данные IoT","Цель, критерий, агрегаты",false],
+    [636,10,246,"Сигналы индустрии","Вакансии, брифы, патенты",false],
+    [16,90,246,"Подбор роли и модуля","Тьютор объясняет рекомендацию",true],
+    [326,90,246,"Задачи по курсам","Куратор утверждает шаблон",true],
+    [636,90,246,"Прогноз спроса","Кафедра проверяет гипотезу",true],
+    [158,178,274,"Решение и приёмка","Валидатор и наставник",false],
+    [636,178,246,"Решение кафедры","Тема исследования или модуль",false],
+    [16,262,246,"Навык в профиле","Обновляется подбор проектов",false],
+    [326,262,246,"Запись в FinCoin","За уникальный принятый вклад",false]
+  ];
+  const paths=["M139 67 V84","M449 67 V84","M759 67 V84","M139 147 V160 H267 V172","M449 147 V160 H322 V172","M759 147 V172","M267 235 V246 H139 V256","M322 235 V246 H449 V256"];
+  return '<div class="diagramwrap" tabindex="0" aria-label="Схема потоков данных, можно прокручивать по горизонтали"><svg class="datadiagram" viewBox="0 0 900 326" role="img" aria-labelledby="flow-title flow-desc"><title id="flow-title">Потоки данных в Университете 4.0</title><desc id="flow-desc">Профиль и бриф задают роль и задачу студента. Принятый результат обновляет профиль и кошелёк. Сигналы отрасли используются для решений кафедры.</desc><defs><marker id="flow-tip" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#6c969c"/></marker></defs>'+paths.map(p=>'<path d="'+p+'" stroke="#6c969c" stroke-width="2" fill="none" marker-end="url(#flow-tip)"/>').join("")+boxes.map(([x,y,w,t,d,dark])=>'<g><rect x="'+x+'" y="'+y+'" width="'+w+'" height="57" rx="7" fill="'+(dark?'#124860':'#eff6f7')+'" stroke="'+(dark?'#124860':'#c1d9de')+'"/><text x="'+(x+13)+'" y="'+(y+24)+'" fill="'+(dark?'#fff':'#152735')+'" font-size="16" font-weight="bold">'+t+'</text><text x="'+(x+13)+'" y="'+(y+44)+'" fill="'+(dark?'#e1e9f1':'#465a64')+'" font-size="13">'+d+'</text></g>').join("")+'</svg></div>';
+}
+
+// The presentation reuses the live pages and the timing from the seminar guide.
+const SHOW = [
+  {page:"home", title:"От запроса банка к заданию студента", cue:"Прочитайте письмо. Зафиксируйте первый выбор аудитории и нажмите «Получить мою задачу»."},
+  {page:"diag", title:"Найдите барьер", cue:"Выберите ячейку карты. Обсудите, какие данные помогут проверить указанную гипотезу."},
+  {page:"match", title:"Подберите роль", cue:"Смените интерес в профиле. Посмотрите, какой проект поднялся в списке и почему."},
+  {page:"lab", title:"Проверьте рекомендацию для банка", cue:"Передайте управление преподавателю. После расчёта покажите, куда команда предлагает выехать и какую задачу теперь может взять студент."},
+  {page:"wallet", title:"Найдите начисление", cue:"Откройте запись за банковский кейс и прочтите её основание. При повторной проверке баланс сохранится."},
+  {page:"forecast", title:"Сравните прогнозы", cue:"Переключите горизонт, затем проанализируйте патенты. Что меняется при переходе к другой теме?"},
+  {page:"ethics", title:"Испытайте правило", cue:"Выберите «Порядочность» и сравните, что произойдёт, если у исторической справки указан или пропущен автор."},
+  {page:"wallet", title:"Проверьте запуск", cue:"Сравните досье с одним питчем и с оплаченным пилотом. Какие документы меняют число запущенных стартапов?"}
+];
+function currentShow(){
+  return Number.isInteger(s.showStep) ? SHOW[s.showStep] : undefined;
+}
+function presentationBar(){
+  const step=currentShow();
+  if(!step)return "";
+  const i=s.showStep;
+  const counter='Шаг '+(i+1)+' из '+SHOW.length;
+  if(route!==step.page){
+    return '<section class="tour paused" aria-label="Показ на паузе"><p><b>Показ на паузе.</b> '+counter+' · '+step.title+'</p><div class="tour-actions">'+action("show-resume","Продолжить показ","subbtn")+action("show-stop","Выйти из показа","linkbtn")+'</div></section>';
+  }
+  let cue=step.cue;
+  if(i===0&&s.introStage==="assignment")cue="Дайте участникам прочитать задание кафедры. Откройте карту, когда они смогут сказать, какой результат должен получить банк.";
+  if(i===0&&s.introStage==="map")cue="Покажите три площадки. Нажмите «Далее», чтобы обсудить, что мешает компаниям и вузам работать вместе.";
+  const next=i===SHOW.length-1?action("show-end","Завершить показ","btn"):action("show-next","Далее","btn");
+  return '<section class="tour" aria-label="Показ для защиты"><div class="tour-main"><div class="tour-read"><span class="tour-count">'+counter+'</span><b>'+step.title+'</b><small>'+DEFENSE[i][0]+'</small></div><p>'+cue+'</p></div><div class="tour-actions">'+
+    (i>0?action("show-prev","Назад","subbtn"):"")+
+    (i===0&&s.introStage!=="map"?"":next)+
+    (i<SHOW.length-1?action("show-stop","Выйти из показа","linkbtn"):"")+
+    '</div><progress value="'+(i+1)+'" max="'+SHOW.length+'" aria-label="'+counter+'"></progress></section>';
+}
+function showAt(index){
+  if(!Number.isInteger(index)||!SHOW[index])return;
+  s.showStep=index;
+  const inLab=SHOW[index].page==="lab";
+  if(inLab)s.project="geo";
+  if((index===0||inLab)&&s.scenario===CUSTOM_SCENARIO){
+    s.scenario=0;s.zone=null;s.geoResult=null;
+  }
+  storeState();
+  go(SHOW[index].page);
+}
+
+const pages={home,diag:diagnostics,match,lab,forecast,wallet,ethics,guide};
+nav.innerHTML=NAV.map(([id,name])=>'<button type="button" data-route="'+id+'" class="navitem">'+name+'</button>').join("");
+const openedDetails=new Set();
+const menuTrigger=document.getElementById("menu-trigger");
+const sectionNav=document.getElementById("section-nav");
+function setMenu(open){
+  menuTrigger.setAttribute("aria-expanded",String(open));
+  sectionNav.classList.toggle("menu-open",open);
+}
+menuTrigger.addEventListener("click",()=>{
+  const open=menuTrigger.getAttribute("aria-expanded")!=="true";
+  setMenu(open);
+  if(open)sectionNav.querySelector('[aria-current="page"]')?.focus({preventScroll:true});
+});
+document.addEventListener("keydown",event=>{
+  if(event.key==="Escape"&&menuTrigger.getAttribute("aria-expanded")==="true"){
+    setMenu(false);menuTrigger.focus({preventScroll:true});
+  }
+});
+document.addEventListener("focusin",event=>{
+  if(menuTrigger.getAttribute("aria-expanded")==="true"&&!sectionNav.contains(event.target)&&event.target!==menuTrigger)setMenu(false);
+});
+document.addEventListener("pointerdown",event=>{
+  if(menuTrigger.getAttribute("aria-expanded")==="true"&&!sectionNav.contains(event.target)&&!menuTrigger.contains(event.target))setMenu(false);
+});
+function render(){
+  const prev=document.activeElement;
+  let id=null,signature=null;
+  if(prev&&content.contains(prev)&&prev!==content){
+    id=prev.id;
+    if(!id&&prev.matches("button, input, select"))signature=[prev.tagName,prev.dataset.act,prev.dataset.val,prev.dataset.idx,prev.dataset.route,prev.name,prev.value];
+  }
+  content.querySelectorAll("details[data-detail]").forEach(d=>{
+    if(d.open)openedDetails.add(d.dataset.detail);else openedDetails.delete(d.dataset.detail);
+  });
+  const originalInputs=route==="lab"&&s.project==="geo"&&s.scenario===CUSTOM_SCENARIO
+    ?[...content.querySelectorAll("#geo-inputs input")].map(input=>[input.id,input.value])
+    :[];
+  content.innerHTML=presentationBar()+pages[route]();
+  originalInputs.forEach(([key,value])=>{document.getElementById(key).value=value;});
+  content.querySelectorAll("details[data-detail]").forEach(d=>{d.open=openedDetails.has(d.dataset.detail);});
+  document.getElementById("mobile-location").textContent=NAV.find(n=>n[0]===route)?.[1]||"Защита и источники";
+  nav.parentElement.querySelectorAll("[data-route]").forEach(b=>{if(b.dataset.route===route)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");});
+  document.getElementById("top-balance").textContent=money(balance())+" FinCoin";
+  drawCanvases();
+  if(id){const el=document.getElementById(id);if(el&&!el.disabled)el.focus({preventScroll:true});}
+  if(!id&&signature){
+    const [tag,act,val,idx,dest,name,value]=signature;
+    const el=[...content.querySelectorAll("button,input,select")].find(b=>b.tagName===tag&&b.dataset.act===act&&b.dataset.val===val&&b.dataset.idx===idx&&b.dataset.route===dest&&b.name===name&&b.value===value);
+    if(el&&!el.disabled)el.focus({preventScroll:true});
+  }
+}
+function go(id,updateHash=true){
+  if(!dests.has(id))id="home";
+  setMenu(false);route=id;
+  if(updateHash&&location.hash.slice(1)!==id){try{history.pushState(null,"","#"+id);}catch{location.hash=id;}}
+  live.textContent="";render();content.focus({preventScroll:true});window.scrollTo(0,0);
+}
+function changeIntro(stage){
+  s.introStage=stage;
+  storeState();
+  go("home");
+  document.getElementById("intro-title")?.focus({preventScroll:true});
+}
+document.querySelector(".skip").addEventListener("click",e=>{e.preventDefault();content.focus();});
+window.addEventListener("hashchange",()=>go(location.hash.slice(1),false));
+function evalGeo(){
+  const xs=zones(),z=xs[s.zone];
+  if(!z||s.scenario===CUSTOM_SCENARIO)return;
+  const passed=compareIndex(z,leadingZone(xs))===0;
+  const before=ranking().find(item=>item.id==="geo").score;
+  const credit=passed&&award("geo",100,"Проверен выбор площадки",SCENARIOS[s.scenario]+". Площадка «"+z.name+"» набрала максимальный индекс "+indexLabel(z)+".");
+  if(credit)s.geoProgress={before,after:ranking().find(item=>item.id==="geo").score};
+  s.geoResult={choice:s.zone,newCredit:credit};
+  tell(passed?"Расчёт принят. Для выезда рекомендована площадка «"+z.name+"». "+(credit?"Начислено 100 FinCoin.":"Этот кейс уже зачтён."):"Выбранная зона не даёт максимальный индекс.");
+}
+function evalArchive(){
+  const reason=s.date!==1?"Сверьте название события с хронологией. Открытие состоялось 2 марта 1919 года.":!s.author?"Укажите автора и ссылку, чтобы читатель мог проверить происхождение карточки.":!s.receipt?"Нужна учебная квитанция об использовании открытого модуля на уроке.":null;
+  if(reason){s.archiveResult={ok:false,reason};tell(reason);return;}
+  const credit=award("archive",70,"Открытый модуль использован на уроке","Дата открытия, автор карточки и официальный источник проверены. Приложена учебная квитанция школы.");
+  s.archiveResult={ok:true,newCredit:credit};tell(credit?"Модуль принят. Начислено 70 FinCoin.":"Вклад уже зачтён.");
+}
+function evalPilot(){
+  const d=DOSSIERS[s.dossier];
+  let message,ok=false;
+  if(!earned("geo"))message="Пока отсутствует принятый расчёт по площадкам. Сначала сдайте кейс по банкоматам.";
+  else if(!d.mvp||!d.accel)message="Для запуска нужны рабочий прототип, пройденная акселерация и оплата от первого клиента. Одной презентации недостаточно.";
+  else if(!d.client)message="Прототип и акселерация подтверждены. Для регистрации запуска и начисления FinCoin требуется подтверждение первой оплаты.";
+  else{
+    const credited=award("pilot",150,"Запущен студенческий стартап","Рабочий прототип, акселерация и оплата первого клиента подтверждены учебным досье.");
+    const old=s.investment;
+    s.investment=Math.max(old,d.paid);
+    message=credited?"Запуск зарегистрирован один раз. Начислено 150 FinCoin.":"Запуск уже зарегистрирован. Повторного начисления нет.";
+    if(s.investment>old)message+=" В реестр поступивших инвестиций внесено "+money(s.investment)+" ₽.";
+    ok=true;
+  }
+  s.pilotResult={ok,text:message};tell(message);
+}
+document.addEventListener("click",e=>{
+  const btn=e.target.closest("button");if(!btn||btn.disabled)return;
+  if(btn.dataset.route){go(btn.dataset.route);return;}
+  const {act,val,idx}=btn.dataset;
+  if(!act)return;
+  switch(act){
+    case "intro-request":changeIntro("request");return;
+    case "intro-assignment":changeIntro("assignment");return;
+    case "opening-vote":
+      s.openingVote=Number(val);
+      tell("Первый выбор: "+ZONES[s.openingVote].name+". Сравним с расчётом в практикуме.");
+      break;
+    case "intro-map":changeIntro("map");return;
+    case "show-step":
+      if(Number(val)!==0){showAt(Number(val));return;}
+      // The guide's first step starts a new presentation as well.
+    case "show-start":
+      s.introStage="request";s.openingVote=null;s.scenario=0;s.zone=null;s.geoResult=null;
+      showAt(0);return;
+    case "show-prev":showAt(s.showStep-1);return;
+    case "show-next":showAt(s.showStep+1);return;
+    case "show-resume":showAt(s.showStep);return;
+    case "show-stop":s.showStep=null;storeState();go(route);tell("Вы вышли из показа. Учебные результаты сохранены.");return;
+    case "show-end":s.showStep=null;storeState();go("home");tell("Показ завершён. Учебные результаты сохранены.");return;
+    case "open-geo":s.project="geo";storeState();go("lab");return;
+    case "maphome":
+    case "maplab":s.zone=Number(idx);s.geoResult=null;break;
+    case "heat":s.barrier=Number(val);break;
+    case "supplier":s.supplier=val;break;
+    case "project":s.project=val;storeState();go("lab");return;
+    case "lab-project":s.project=val;break;
+    case "module":
+      s.module=val;s.moduleAnswer=null;storeState();render();
+      const lesson=document.getElementById("lesson");lesson.scrollIntoView({block:"start"});lesson.querySelector("button").focus({preventScroll:true});return;
+    case "module-answer":
+      s.moduleAnswer=Number(val);
+      if(s.moduleAnswer===MODULES[s.module].ok&&!s.learned.includes(s.module)){s.learned.push(s.module);tell("Навык подтверждён. Подбор пересчитан.");}break;
+    case "request":
+      if(s.consent&&!s.requests.includes(s.requestProject))s.requests.push(s.requestProject);
+      tell(s.consent?"Учебная заявка зарегистрирована.":"Согласие отсутствует. Профиль остаётся в мастерской.");break;
+    case "validate-geo":evalGeo();break;
+    case "open-fieldwork":{
+      go("match");
+      const task=document.getElementById("fieldwork");
+      task?.focus({preventScroll:true});
+      task?.scrollIntoView({block:"start"});
+      return;
+    }
+    case "fieldwork-answer":
+      if(!earned("geo"))return;
+      s.fieldworkAnswer=Number(val);
+      tell(s.fieldworkAnswer===0?"План обследования принят.":"Уточните план обследования.");
+      break;
+    case "validate-archive":evalArchive();break;
+    case "validate-pilot":evalPilot();break;
+    case "plan-brief":s.briefReady=true;tell("Сформированы задачи для четырёх курсов.");break;
+    case "scan-patents":s.patentScan=true;break;
+    case "years":s.years=Number(val);break;
+    case "value":s.value=Number(val);s.verdict=null;break;
+    case "verdict":s.verdict=val==="yes";tell(VALUES[s.value][s.verdict?4:5]);break;
+    case "reset-prompt":{
+      const el=document.getElementById("reset-confirm");el.innerHTML=note("Очистить учебные ответы, профиль и кошелёк этой вкладки?")+ '<div class="buttons">'+action("reset","Очистить и начать","btn")+action("cancel-reset","Отмена","subbtn")+'</div>';el.querySelector('[data-act="cancel-reset"]').focus();return;
+    }
+    case "cancel-reset":render();document.querySelector('[data-act="reset-prompt"]').focus();return;
+    case "reset":s=fresh();openedDetails.clear();content.querySelectorAll("details[open]").forEach(d=>{d.open=false;});storeState();go("home");tell("Демонстрация готова к новому прохождению.");return;
+    default:return;
+  }
+  storeState();render();
+});
+document.addEventListener("change",e=>{
+  const el=e.target;
+  if(el.id.startsWith("skill-")){
+    const k=el.id.slice(6);
+    if(!(k in SKILLS)||skillEvidence(k))return;
+    s.base=s.base.filter(x=>x!==k);if(el.checked)s.base.push(k);
+    s.module=null;s.moduleAnswer=null;
+  }else if(el.name==="museum-date"){s.date=Number(el.value);s.archiveResult=null;}
+  else switch(el.id){
+    case "interest":s.interest=el.value;break;
+    case "request-project":s.requestProject=el.value;break;
+    case "consent":s.consent=el.checked;if(!s.consent)s.requests=[];break;
+    case "day":s.scenario=Number(el.value);s.zone=null;s.geoResult=null;break;
+    case "author":s.author=el.checked;s.archiveResult=null;break;
+    case "receipt":s.receipt=el.checked;s.archiveResult=null;break;
+    case "dossier":s.dossier=el.value;s.pilotResult=null;break;
+    case "subject":s.subject=el.value;s.patentScan=false;break;
+    case "partner-brief":s.brief=el.value;s.briefReady=false;break;
+    default:return;
+  }
+  storeState();render();
+});
+document.addEventListener("submit",event=>{
+  if(event.target.id!=="geo-inputs"||s.scenario!==CUSTOM_SCENARIO)return;
+  event.preventDefault();
+  const form=event.target;
+  if(!form.reportValidity())return;
+  s.customZones=ZONES.map((_,i)=>({
+    flow:form.elements["flow-"+i].valueAsNumber,
+    atms:form.elements["atms-"+i].valueAsNumber
+  }));
+  s.geoResult=null;
+  const xs=zones(),best=leadingZone(xs);
+  const leaders=xs.filter(z=>compareIndex(z,best)===0);
+  s.zone=null;
+  storeState();render();
+  tell(leaders.length===1?"Площадки пересчитаны. Лидер — "+best.name+".":"Площадки пересчитаны. Несколько площадок делят первое место.");
+});
+const initial=location.hash.slice(1);
+if(dests.has(initial))route=initial;
+render();
+
+})();</script>
+</body>
+</html>
